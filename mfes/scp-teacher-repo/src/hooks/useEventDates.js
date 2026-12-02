@@ -17,7 +17,9 @@ const useEventDates = (
   eventUpdated,
   eventDeleted,
   eventCreated,
-  cohortId
+  cohortId,
+  // true: fetch the rolling dashboardDaysLimit window ending today (dashboard week strip)
+  useRollingRange = false
 ) => {
   const [eventDates, setEventDates] = useState({});
 
@@ -27,7 +29,13 @@ const useEventDates = (
         if (idValue && idValue !== '' && idValue !== 'all') {
           let startDate, lastDate;
 
-          if (modifyAttendanceLimit === dashboardDaysLimit) {
+          if (useRollingRange) {
+            const today = new Date();
+            const fromDate = new Date(today);
+            fromDate.setDate(today.getDate() - (dashboardDaysLimit - 1));
+            startDate = shortDateFormat(fromDate);
+            lastDate = shortDateFormat(today);
+          } else if (modifyAttendanceLimit === dashboardDaysLimit) {
             const date = new Date(timeTableDate);
             const firstDayOfMonth = new Date(
               date.getFullYear(),
@@ -119,6 +127,7 @@ const useEventDates = (
     eventDeleted,
     eventCreated,
     cohortId,
+    useRollingRange,
   ]);
 
   return eventDates;
