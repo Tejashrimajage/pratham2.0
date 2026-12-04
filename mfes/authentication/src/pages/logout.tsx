@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
-import { getSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
-import { useRouter } from 'next/router';
-import { logout } from '../services/LoginService';
+import { useTranslation } from 'next-i18next';
+import SecureLogout from '@shared-lib-v2/lib/SecureLogout/SecureLogout';
+import { LogoutResult } from '@shared-lib-v2/utils/API/secureLogout';
 import { telemetryFactory } from '../utils/telemetry';
 import ReactGA from 'react-ga4';
 import { Telemetry } from '../utils/app.constant';
@@ -15,7 +14,7 @@ type LogoutPageProps = {
 
 const Logout: React.FC<LogoutPageProps> = ({ onLogoutSuccess }) => {
   const queryClient = useQueryClient();
-  const router = useRouter();
+  const { t } = useTranslation();
   // const setCohorts = useStore((state) => state.setCohorts);
 
   const clearLocalStorage = () => {
@@ -49,48 +48,38 @@ const Logout: React.FC<LogoutPageProps> = ({ onLogoutSuccess }) => {
     }
   };
 
-  useEffect(() => {
-    const userLogout = async () => {
-      const telemetryInteract = {
-        context: {
-          env: 'sign-out',
-          cdata: [],
-        },
-        edata: {
-          id: 'logout-success',
-          type: Telemetry.CLICK,
-          subtype: '',
-          pageid: 'sign-out',
-        },
-      };
-      telemetryFactory.interact(telemetryInteract);
-
-      try {
-        // Read before the synchronous storage clear below; the ciphertext is captured synchronously.
-        const refreshToken = await getSecureRefreshToken();
-        const userId = localStorage.getItem('userId');
-        if (refreshToken) {
-          await logout(refreshToken);
-          ReactGA.event('logout-success', {
-            userId: userId,
-          });
-        }
-      } catch (error) {
-        console.log(error);
-        ReactGA.event('logout-fail', {
-          error: error,
-        });
-      }
-    };
-    userLogout();
+  const onLoggedOut = () => {
+    telemetryFactory.interact({
+      context: {
+        env: 'sign-out',
+        cdata: [],
+      },
+      edata: {
+        id: 'logout-success',
+        type: Telemetry.CLICK,
+        subtype: '',
+        pageid: 'sign-out',
+      },
+    });
+    ReactGA.event('logout-success', {
+      userId: localStorage.getItem('userId'),
+    });
     clearLocalStorage();
 
     if (onLogoutSuccess) {
       onLogoutSuccess('loggedOut');
     }
-  }, []);
+  };
 
-  return '';
+  const onFailure = (result: LogoutResult) => {
+    ReactGA.event('logout-fail', {
+      error: result.status === 'failed' ? result.httpStatus ?? 'network' : '',
+    });
+  };
+
+  return (
+    <SecureLogout onLoggedOut={onLoggedOut} onFailure={onFailure} t={t} />
+  );
 };
 
 export default Logout;

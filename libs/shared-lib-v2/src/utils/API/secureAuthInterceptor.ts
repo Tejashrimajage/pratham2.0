@@ -65,6 +65,9 @@ const ACTIVITY_THROTTLE_MS = 1_000;
 
 let refreshPromise: Promise<string | null> | null = null;
 let redirecting = false;
+// Set once the user has logged out: no more refreshes, replays or login redirects from here.
+let sessionEnded = false;
+let proactiveTimer: number | undefined;
 let lastProactiveToken: string | null = null;
 let lastActivityHandledAt = 0;
 
@@ -128,9 +131,21 @@ const getRequestToken = (
 // Refresh
 // ---------------------------------------------------------------------------------------
 
-const callRefreshApi = async (): Promise<string | null> => {
+/** HTTP status of a failed call; the backend may also report 401 only in `responseCode`. */
+export const getErrorStatus = (error: any): number | undefined =>
+  error?.response?.data?.responseCode === 401 ? 401 : error?.response?.status;
+
+export type RefreshResult = {
+  accessToken: string | null;
+  refreshToken: string | null;
+  // Set when the refresh failed; undefined for a network error.
+  status?: number;
+};
+
+/** Calls the refresh API and stores the new tokens. Does not take the refresh lock. */
+export const refreshSessionTokens = async (): Promise<RefreshResult> => {
   const refreshToken = await getSecureRefreshToken();
-  if (!refreshToken) return null;
+  if (!refreshToken) return { accessToken: null, refreshToken: null, status: 401 };
 
   try {
     const tenantId = localStorage.getItem('tenantId');
@@ -142,22 +157,40 @@ const callRefreshApi = async (): Promise<string | null> => {
       { headers: tenantId ? { tenantid: tenantId } : undefined }
     );
     const accessToken = response?.data?.result?.access_token;
-    const newRefreshToken = response?.data?.result?.refresh_token;
-    if (!accessToken) return null;
+    const rotatedRefreshToken = response?.data?.result?.refresh_token;
+    if (!accessToken) {
+      return { accessToken: null, refreshToken: null, status: response?.data?.responseCode };
+    }
 
     localStorage.setItem('token', accessToken);
     syncAuthCookie(accessToken);
-    await setSecureRefreshToken(newRefreshToken || refreshToken);
+    await setSecureRefreshToken(rotatedRefreshToken || refreshToken);
     // Keep the Android bridge copy in sync, as the per-app interceptors did.
-    if (newRefreshToken && localStorage.getItem('refreshTokenForAndroid')) {
-      localStorage.setItem('refreshTokenForAndroid', newRefreshToken);
+    if (rotatedRefreshToken && localStorage.getItem('refreshTokenForAndroid')) {
+      localStorage.setItem('refreshTokenForAndroid', rotatedRefreshToken);
     }
-    return accessToken;
+    return { accessToken, refreshToken: rotatedRefreshToken || refreshToken };
   } catch (error: any) {
     // Log status only: the axios error's config.data contains the refresh token.
     console.error('Token refresh failed:', error?.response?.status ?? error?.message);
-    return null;
+    return { accessToken: null, refreshToken: null, status: getErrorStatus(error) };
   }
+};
+
+const callRefreshApi = async (): Promise<string | null> =>
+  (await refreshSessionTokens()).accessToken;
+
+/** Runs `fn` under the same cross-tab lock the refresh uses, so no refresh runs meanwhile. */
+export const withRefreshLock = <T>(fn: () => Promise<T>): Promise<T> => {
+  const locks = (navigator as any)?.locks;
+  return locks ? locks.request(REFRESH_LOCK, fn) : fn();
+};
+
+/** Called after logout: stops refreshes, replays and the proactive timer in this window. */
+export const endSecureAuthSession = () => {
+  sessionEnded = true;
+  if (proactiveTimer !== undefined) window.clearInterval(proactiveTimer);
+  proactiveTimer = undefined;
 };
 
 /**
@@ -168,7 +201,7 @@ const callRefreshApi = async (): Promise<string | null> => {
 const getFreshAccessToken = (failedToken: string): Promise<string | null> => {
   if (!refreshPromise) {
     const run = async () => {
-      if (isSessionExpired()) return null;
+      if (sessionEnded || isSessionExpired()) return null;
       const current = localStorage.getItem('token');
       if (current && current !== failedToken) {
         syncAuthCookie(current);
@@ -195,8 +228,10 @@ const redirectToLogin = () => {
 
 /** Refreshes for `failedToken`, redirecting to login when that is impossible. */
 const renewOrLogout = async (failedToken: string): Promise<string | null> => {
+  if (sessionEnded) return null;
   const accessToken = await getFreshAccessToken(failedToken);
-  if (!accessToken) redirectToLogin();
+  // After logout the logout page owns the redirect.
+  if (!accessToken && !sessionEnded) redirectToLogin();
   return accessToken;
 };
 
@@ -210,7 +245,7 @@ const logoutIfSessionExpired = (): boolean => {
 /** User interaction: log out if the idle limit was already hit, otherwise extend the session. */
 const onUserActivity = () => {
   const now = Date.now();
-  if (now - lastActivityHandledAt < ACTIVITY_THROTTLE_MS) return;
+  if (sessionEnded || now - lastActivityHandledAt < ACTIVITY_THROTTLE_MS) return;
   lastActivityHandledAt = now;
   if (logoutIfSessionExpired()) return;
   touchSessionTimer();
@@ -222,7 +257,7 @@ const onUserActivity = () => {
  * <= 1 hour every fresh token would otherwise count as "expiring" and refresh on every tick.
  */
 const refreshIfExpiringSoon = () => {
-  if (logoutIfSessionExpired()) return;
+  if (sessionEnded || logoutIfSessionExpired()) return;
   if (document.visibilityState !== 'visible') return;
   const token = localStorage.getItem('token');
   if (!token || token === lastProactiveToken) return;
@@ -413,7 +448,7 @@ export const installSecureAuthInterceptor = () => {
   installInWindow(window);
 
   refreshIfExpiringSoon();
-  window.setInterval(refreshIfExpiringSoon, PROACTIVE_CHECK_MS);
+  proactiveTimer = window.setInterval(refreshIfExpiringSoon, PROACTIVE_CHECK_MS);
   document.addEventListener('visibilitychange', refreshIfExpiringSoon);
 };
 

@@ -125,6 +125,8 @@
     "INPROGRESS": "In-Progress",
     "SURE_LOGOUT": "Are you sure you want to Logout?",
     "LOGOUT": "Logout",
+    "LOGOUT_FAILED": "Logout failed, please retry",
+    "RETRY": "Retry",
     "LOADING": "Loading..",
     "FAQS": "FAQ's",
     "SHOW_MORE": "Show more ▼",

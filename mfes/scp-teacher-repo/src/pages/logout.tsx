@@ -1,67 +1,51 @@
-import { useEffect } from 'react';
-import { getSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
-import { useRouter } from 'next/router';
-import { logout } from '../services/LoginService';
+import { useTranslation } from 'next-i18next';
+import SecureLogout from '@shared-lib-v2/lib/SecureLogout/SecureLogout';
+import { LogoutResult } from '@shared-lib-v2/utils/API/secureLogout';
 import { telemetryFactory } from '@/utils/telemetry';
 import ReactGA from 'react-ga4';
 import { Telemetry } from '@/utils/app.constant';
 import { useQueryClient } from '@tanstack/react-query';
-import useStore from '@/store/store';
 import { preserveLocalStorage } from '@/utils/helper';
 const loginUrl = process.env.NEXT_PUBLIC_LOGIN_URL;
 
 function Logout() {
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const setCohorts = useStore((state) => state.setCohorts);
+  const { t } = useTranslation();
 
-  const clearLocalStorage = () => {
+  const onLoggedOut = () => {
+    telemetryFactory.interact({
+      context: {
+        env: 'sign-out',
+        cdata: [],
+      },
+      edata: {
+        id: 'logout-success',
+        type: Telemetry.CLICK,
+        subtype: '',
+        pageid: 'sign-out',
+      },
+    });
+    ReactGA.event('logout-success', {
+      userId: localStorage.getItem('userId'),
+    });
     if (typeof window !== 'undefined' && window.localStorage) {
       // Specify the keys you want to keep
       preserveLocalStorage();
     }
-  };
-
-  useEffect(() => {
-    const userLogout = async () => {
-      const telemetryInteract = {
-        context: {
-          env: 'sign-out',
-          cdata: [],
-        },
-        edata: {
-          id: 'logout-success',
-          type: Telemetry.CLICK,
-          subtype: '',
-          pageid: 'sign-out',
-        },
-      };
-      telemetryFactory.interact(telemetryInteract);
-
-      try {
-        // Read before the synchronous storage clear below; the ciphertext is captured synchronously.
-        const refreshToken = await getSecureRefreshToken();
-        const userId = localStorage.getItem('userId');
-        if (refreshToken) {
-          await logout(refreshToken);
-          ReactGA.event('logout-success', {
-            userId: userId,
-          });
-        }
-      } catch (error) {
-        console.log(error);
-        ReactGA.event('logout-fail', {
-          error: error,
-        });
-      }
-    };
-    userLogout();
-    clearLocalStorage();
+    queryClient.clear();
     //@ts-ignore
     window.parent.location.href = loginUrl;
-  }, []);
+  };
 
-  return '';
+  const onFailure = (result: LogoutResult) => {
+    ReactGA.event('logout-fail', {
+      error: result.status === 'failed' ? result.httpStatus ?? 'network' : '',
+    });
+  };
+
+  return (
+    <SecureLogout onLoggedOut={onLoggedOut} onFailure={onFailure} t={t} />
+  );
 }
 
 export default Logout;

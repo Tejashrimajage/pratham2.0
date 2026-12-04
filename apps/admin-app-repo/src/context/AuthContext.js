@@ -1,13 +1,9 @@
 // context/AuthContext.js
-import {
-  clearSecureRefreshToken,
-  getSecureRefreshToken,
-} from '@shared-lib-v2/utils/secureTokenStorage';
+import { logoutSession } from '@shared-lib-v2/utils/API/secureLogout';
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { login } from "../services/LoginService";
-import { logout } from "../services/LoginService";
 
 const AuthContext = createContext();
 
@@ -41,19 +37,13 @@ export const AuthProvider = ({ children }) => {
     setUser(userData?.result?.access_token);
   };
 
+  // Returns the result so the caller can show an error and retry when it failed.
   const logoutFun = async () => {
-    try {
-      const refreshToken = await getSecureRefreshToken();
-      if (refreshToken) {
-        await logout(refreshToken);
-      }
-    } catch (error) {
-      console.log(error);
+    const result = await logoutSession();
+    if (result.status !== "failed") {
+      window.location.replace("/login");
     }
-    localStorage.removeItem("token");
-    clearSecureRefreshToken();
-
-    router.replace("/login");
+    return result;
   };
 
   return (

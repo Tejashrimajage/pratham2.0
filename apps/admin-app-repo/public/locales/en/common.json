@@ -94,6 +94,8 @@
     "NO_DISTRICTS": "No Districts",
     "ALL_STATES": "All States",
     "LOGOUT": "Log out",
+    "LOGOUT_FAILED": "Logout failed, please retry",
+    "RETRY": "Retry",
     "SWITCH_PROGRAM_ROLE": "Switch Access",
     "HI": "Hi, {{name}}",
     "MOBILE": "Mobile",

@@ -27,6 +27,8 @@
     "BASIC_DETAILS": "Basic Details",
     "DOB": "Date of Birth",
     "LOGOUT": "Log out",
+    "LOGOUT_FAILED": "Logout failed, please retry",
+    "RETRY": "Retry",
     "OVERALL_ATTENDANCE": "Overall Attendance",
     "NO_DATA_FOUND": "No Data Found",
     "LOCATION": "Location",
