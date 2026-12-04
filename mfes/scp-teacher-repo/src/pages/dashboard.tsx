@@ -1011,7 +1011,8 @@ const Dashboard: React.FC<DashboardProps> = () => {
     eventUpdated,
     eventDeleted,
     undefined,
-    classId
+    classId,
+    true
   );
   useEffect(() => {
     console.log(eventDates);
