@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { getTenantInfo } from '@learner/utils/API/ProgramService';
 import ContentComponent from '@learner/components/Content/Content';
 import { useTranslation } from '@shared-lib';
+import { useDirection } from '@learner/utils/hooks/useDirection';
 import { checkAuth } from '@shared-lib-v2/utils/AuthService';
 import { CompleteProfileBanner } from '@learner/components/CompleteProfileBanner/CompleteProfileBanner';
 import { profileComplitionCheck } from '@learner/utils/API/userService';
@@ -29,6 +30,7 @@ const MyComponent: React.FC = () => {
   const searchParams = useSearchParams();
   const tab = searchParams.get('tab'); // '1', '2', etc. as a string
   const { t } = useTranslation();
+  const { isRTL } = useDirection();
   const [filter, setFilter] = useState<Record<string, any> | null>(null);
   const [isLogin, setIsLogin] = useState<boolean | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -134,7 +136,8 @@ const MyComponent: React.FC = () => {
               <span role="img" aria-label="wave">
                 👋 {' '}
               </span>
-              {t('COMMON.WELCOME')}, {localStorage.getItem('firstName')}!
+              {t('COMMON.WELCOME')}{isRTL ? '،' : ','}{' '}
+              <bdi>{localStorage.getItem('firstName')}</bdi>!
             </Typography>
           </Box>
           {(() => {

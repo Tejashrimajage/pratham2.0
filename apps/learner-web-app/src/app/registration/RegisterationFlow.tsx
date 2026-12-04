@@ -541,8 +541,19 @@ const RegisterationFlow = () => {
 
   //   return () => clearTimeout(timer);
   // }, [verificationSuccessModal]);
+  const isOffline = () =>
+    typeof navigator !== 'undefined' && !navigator.onLine;
+
   const handleCreateAccount = async () => {
     if (creatingAccount) return; // Prevent multiple clicks
+
+    const networkErrorMessage = t(
+      'LEARNER_APP.RESET_PASSWORD_FORM.NETWORK_NOT_AVAILABLE'
+    );
+    if (isOffline()) {
+      showToastMessage(networkErrorMessage, 'error');
+      return;
+    }
 
     setCreatingAccount(true);
     try {
@@ -686,6 +697,10 @@ const RegisterationFlow = () => {
           } else {  
             setSignupSuccessModal(true);
           }
+        } else if (isOffline()) {
+          // createUser returns null on any failure, so a lost connection
+          // would otherwise be reported as a duplicate username.
+          showToastMessage(networkErrorMessage, 'error');
         } else {
           showToastMessage(
             t('LEARNER_APP.REGISTRATION_FLOW.USERNAME_ALREADY_EXIST'),
@@ -697,7 +712,9 @@ const RegisterationFlow = () => {
       }
     } catch (error) {
       showToastMessage(
-        t('LEARNER_APP.REGISTRATION_FLOW.ERROR_CREATING_ACCOUNT'),
+        isOffline()
+          ? networkErrorMessage
+          : t('LEARNER_APP.REGISTRATION_FLOW.ERROR_CREATING_ACCOUNT'),
         'error'
       );
     } finally {

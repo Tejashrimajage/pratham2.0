@@ -6,7 +6,11 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import OtpVerificationComponent from '@forget-password/Components/OtpVerificationComponent/OtpVerificationComponent';
 import ForgotPasswordComponent from '@forget-password/Components/ForgotPasswordComponent/ForgotPasswordComponent';
 import { sendOTP, verifyOTP } from '@forget-password/utils/API/OtPService';
-import { maskMobileNumber } from '@forget-password/utils/Helper/helper';
+import {
+  getApiErrorMessage,
+  isValidMobileNumber,
+  maskMobileNumber,
+} from '@forget-password/utils/Helper/helper';
 import { userCheck } from '@forget-password/utils/API/userService';
 import { showToastMessage } from '@forget-password/Components/ToastComponent/Toastify';
 import { Box } from '@mui/material';
@@ -26,23 +30,31 @@ const ForgotPassword = ({}) => {
   const [otp, setOtp] = useState<string[]>(['', '', '', '']);
   const [enterdUserName, setEnterdUserName] = useState('');
 
-  const handleNextStep = async (value: string) => {
-    const isValidMobileNumber = /^[0-9]{10}$/.test(value);
-
-    if (isValidMobileNumber) {
-      let mobile=value;
-       const response = await userCheck({ mobile });
-      console.log('response', response?.result[0]?.mobile);
-      if (response?.result[0]?.mobile) {
-       router.push(`/account-selection?mobile=${value}`);
+  // Returns an error message to show under the input, if any.
+  const handleNextStep = async (value: string): Promise<string | void> => {
+    if (isValidMobileNumber(value)) {
+      const mobile = value;
+      try {
+        const response = await userCheck({ mobile });
+        if (response?.result?.[0]?.mobile) {
+          router.push(`/account-selection?mobile=${value}`);
+        } else {
+          return 'Please enter valid mobile number';
         }
-        else{
-                  showToastMessage('Please enter valid mobile number', 'error');
-
-        }
+      } catch (error) {
+        return getApiErrorMessage(error, 'Please enter valid mobile number');
+      }
     } else {
       setEnterdUserName(value);
-      const mobile = await fetchMobileByUsername(value);
+      let mobile: string | undefined;
+      try {
+        mobile = await fetchMobileByUsername(value);
+      } catch (error) {
+        return getApiErrorMessage(
+          error,
+          'Please enter correct Username or Phone Number'
+        );
+      }
 
       if (mobile) {
         try {
@@ -57,8 +69,6 @@ const ForgotPassword = ({}) => {
         }
       }
     }
-
-    console.log('User input:', value);
   };
 
   const onVerify = async () => {
@@ -86,22 +96,13 @@ const ForgotPassword = ({}) => {
       showToastMessage('Please enter valid otp', 'error');
     }
   };
+  // Throws if the API call fails, so the caller can show the API's error.
   const fetchMobileByUsername = async (username: string) => {
-    try {
-      const response = await userCheck({ username });
-      console.log('response', response?.result[0]?.mobile);
-      // response.result[0].mobile = '8793607919'; // temporary hardcoded
-      if (response?.result[0]?.mobile) {
-        return response?.result[0]?.mobile.toString();
-      } else {
-        showToastMessage(
-          'Unable to find mobile number on given username',
-          'error'
-        );
-      }
-    } catch {
-      showToastMessage('Please enter correct Username or Phone Number', 'error');
+    const response = await userCheck({ username });
+    if (response?.result?.[0]?.mobile) {
+      return response.result[0].mobile.toString();
     }
+    showToastMessage('Unable to find mobile number on given username', 'error');
   };
 
   const onResend = async () => {

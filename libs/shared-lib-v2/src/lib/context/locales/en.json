@@ -452,7 +452,8 @@
       "PASSWORD_LOWERCASE": "Password must contain at least one lowercase letter",
       "PASSWORD_NUMBER": "Password must contain at least one number",
       "PASSWORD_SPECIAL": "Password must contain at least one special character",
-      "PASSWORD_LETTER": "Password must contain at least one uppercase and lowercase letter"
+      "PASSWORD_LETTER": "Password must contain at least one uppercase and lowercase letter",
+      "NETWORK_NOT_AVAILABLE": "Network is not available. Please check your internet connection and try again."
     },
     "WELCOME_SCREEN": {
       "GET_APP": "Get the App",
@@ -760,7 +761,8 @@
     "TITLE": "Trouble with logging in?",
     "SUBTITLE": "No worries, we’ll help you get back to your account",
     "INPUT_LABEL": "Enter username or phone number",
-    "BUTTON": "Next"
+    "BUTTON": "Next",
+    "INVALID_MOBILE": "Please enter a valid 10-digit mobile number."
   },
   "OTP_VERIFICATION": {
     "MESSAGE": "We’ve sent an OTP to verify your number {{maskedNumber}}",
