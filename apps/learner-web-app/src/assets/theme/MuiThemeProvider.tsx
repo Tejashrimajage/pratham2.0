@@ -378,6 +378,16 @@ export const theme = createTheme({
           color: '#1E1B16',
           textTransform: 'none',
           boxShadow: 'unset !important',
+          // MUI's icon margins are physical (left/right) and are not flipped for
+          // RTL (e.g. Urdu), which makes icons overlap their label. Mirror them.
+          '[dir="rtl"] & .MuiButton-startIcon': {
+            marginLeft: '4px',
+            marginRight: '-4px',
+          },
+          '[dir="rtl"] & .MuiButton-endIcon': {
+            marginRight: '4px',
+            marginLeft: '-4px',
+          },
         },
       },
       variants: [

@@ -3,7 +3,7 @@ import './themantic.css';
 import ThematicMuiThemeProvider, {
   ThematicMuiThemeProviderWithLanguage,
 } from './theme/ThematicMuiThemeProvider';
-import GoogleAnalyticsTracker from '@learner/components/GoogleAnalyticsTracker/GoogleAnalyticsTracker';
+// import GoogleAnalyticsTracker from '@learner/components/GoogleAnalyticsTracker/GoogleAnalyticsTracker';
 
 // Fallback for Experimento pages that define no metadata of their own. Deliberately
 // sets no canonical: child pages must declare their own, or they would all claim this one.
@@ -40,7 +40,7 @@ export default function ThematicLayout({
 }) {
   return (
     <ThematicMuiThemeProviderWithLanguage>
-      <GoogleAnalyticsTracker />
+      {/* <GoogleAnalyticsTracker /> */}
       <ThematicMuiThemeProvider>{children}</ThematicMuiThemeProvider>
     </ThematicMuiThemeProviderWithLanguage>
   );

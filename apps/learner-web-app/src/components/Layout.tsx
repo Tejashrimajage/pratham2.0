@@ -48,7 +48,7 @@ const getDynamicNavConfig = ({
   handleNavClick: (cb: () => void) => void;
   getLinkStyle: (active: boolean) => React.CSSProperties;
   currentPage: string;
-  setAnchorEl: (el: boolean) => void;
+  setAnchorEl: (el: HTMLElement | null) => void;
   isMobile: boolean;
   handleLogoutModal: () => void;
   handleProfileClick: () => void;
@@ -116,7 +116,7 @@ const getDynamicNavConfig = ({
       if (key.toLowerCase() === 'profile') {
         return isMobile
           ? () => handleNavClick(handleProfileClick)
-          : () => setAnchorEl(true);
+          : (e: React.MouseEvent<HTMLElement>) => setAnchorEl(e.currentTarget);
       } else {
         return () => handleNavClick(() => router.push(route));
       }

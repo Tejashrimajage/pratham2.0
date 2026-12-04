@@ -14,6 +14,7 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import { usePathname } from 'next/navigation';
 import SpeakableText from '@shared-lib-v2/lib/textToSpeech/SpeakableText';
 import { useTranslation } from '@shared-lib-v2/lib/context/LanguageContext';
+import { useDirection } from '@learner/utils/hooks/useDirection';
 const ProfileMenu = ({
   anchorEl,
   open,
@@ -23,6 +24,9 @@ const ProfileMenu = ({
 }: any) => {
   const pathname = usePathname();
   const { t } = useTranslation();
+  const { isRTL } = useDirection();
+  // Open below the Profile link, aligned to its outer edge (right in LTR, left in RTL).
+  const horizontal = isRTL ? 'left' : 'right';
   return (
     <Menu
       anchorEl={anchorEl}
@@ -35,11 +39,11 @@ const ProfileMenu = ({
           overflow: 'visible',
           width: 280,
           padding: 0,
+          mt: 1,
         },
       }}
-      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      sx={{ marginTop: '90px' }}
+      anchorOrigin={{ vertical: 'bottom', horizontal }}
+      transformOrigin={{ vertical: 'top', horizontal }}
     >
       {/* Profile Section */}
       <MenuItem

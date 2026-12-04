@@ -5,18 +5,51 @@ import { Box, Typography, TextField, Button, Paper } from '@mui/material';
 import LockIcon from '@mui/icons-material/Lock';
 import { Loader } from '@shared-lib';
 import { useTranslation } from '@shared-lib-v2/lib/context/LanguageContext';
+import {
+  MOBILE_NUMBER_LENGTH,
+  isNumericInput,
+  isValidMobileNumber,
+} from '@forget-password/utils/Helper/helper';
 
 const ForgotPasswordComponent = ({
   onNext,
 }: {
-  onNext: (value: string) => void;
+  // May resolve with an error message (e.g. from the API) to show under the field.
+  onNext: (value: string) => void | Promise<string | void>;
 }) => {
   const { t } = useTranslation();
   const [input, setInput] = useState('');
+  const [error, setError] = useState('');
 
-  const handleNext = () => {
-    if (input.trim()) {
-      onNext(input.trim());
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value;
+    // Digits only => mobile number: cap at 10 digits for typing and paste.
+    // When the value got shorter (a deletion), keep it as is and let submit validate.
+    if (
+      isNumericInput(value.trim()) &&
+      value.length > MOBILE_NUMBER_LENGTH &&
+      value.length >= input.length
+    ) {
+      value = value.trim().slice(0, MOBILE_NUMBER_LENGTH);
+    }
+    setInput(value);
+    setError('');
+  };
+
+  const handleNext = async () => {
+    const value = input.trim();
+    if (!value) return;
+    if (isNumericInput(value) && !isValidMobileNumber(value)) {
+      setError(
+        t('FORGOT_PASSWORD.INVALID_MOBILE', {
+          defaultValue: 'Please enter a valid 10-digit mobile number.',
+        })
+      );
+      return;
+    }
+    const errorMessage = await onNext(value);
+    if (errorMessage) {
+      setError(errorMessage);
     }
   };
 
@@ -74,7 +107,9 @@ const ForgotPasswordComponent = ({
           variant="outlined"
           fullWidth
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={handleChange}
+          error={!!error}
+          helperText={error}
           margin="normal"
         />
 

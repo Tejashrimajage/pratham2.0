@@ -201,7 +201,8 @@ const MonthCalender: React.FC<CalendarWithAttendanceProps> = ({
           </div>
         );
       }
-      const presentPercentage = attendanceData?.present_percentage || 0;
+      const presentPercentage =
+        parseFloat(String(attendanceData?.present_percentage)) || 0;
 
       const pathColor = determinePathColor(presentPercentage);
 
@@ -211,7 +212,8 @@ const MonthCalender: React.FC<CalendarWithAttendanceProps> = ({
           return (
             <div className="circularProgressBar">
               <CircularProgressbar
-                value={presentPercentage}
+                // 0% marked: fill the ring so the red shows (same as WeekCalender)
+                value={presentPercentage === 0 ? 100 : presentPercentage}
                 styles={buildStyles({
                   textColor: pathColor,
                   pathColor: pathColor,

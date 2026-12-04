@@ -151,7 +151,7 @@ const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({ onSubmit }) => {
               },
             }}
             onClick={handleFormSubmit}
-            disabled={!validatePassword(password)}
+            disabled={!validatePassword(password) || !confirmPassword}
           >
             Reset Password
           </Button>

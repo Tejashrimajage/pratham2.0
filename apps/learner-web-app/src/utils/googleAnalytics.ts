@@ -11,8 +11,13 @@ declare global {
 const CACHE_PREFIX = 'ga_meta_';
 const memoryCache = new Map<string, any>();
 
+// GA's default config sends its own page_view on load. That hit carries no
+// course_id / course_name, so it shows as "(not set)" and double-counts the
+// view. logPageView() sends the only page_view, with the course details.
 export const initGA = (measurementId: string) => {
-  ReactGA.initialize(measurementId);
+  ReactGA.initialize(measurementId, {
+    gtagOptions: { send_page_view: false },
+  });
 };
 
 export const hasDoId = (pathname: string) => /do_\d+/.test(pathname);

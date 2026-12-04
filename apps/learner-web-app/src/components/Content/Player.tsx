@@ -368,6 +368,9 @@ const App = ({
       'application/vnd.ekstep.html-archive': '.zip', // HTML archives are typically zipped
       'application/vnd.ekstep.h5p-archive': '.h5p',
       'application/vnd.sunbird.question': '.json', // Questions are typically JSON
+      'audio/mp3': '.mp3',
+      'audio/mpeg': '.mp3',
+      'audio/wav': '.wav',
     };
     return extensionMap[mimeType] || '';
   };
@@ -383,6 +386,9 @@ const App = ({
       'application/vnd.ekstep.html-archive',
       'application/vnd.ekstep.h5p-archive',
       'application/vnd.sunbird.question',
+      'audio/mp3',
+      'audio/mpeg',
+      'audio/wav',
     ];
     return downloadableTypes.includes(mimeType);
   };
