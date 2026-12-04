@@ -57,6 +57,10 @@ function AttendanceStatus({
   const theme = useTheme<any>();
   sevenDaysAgo.setDate(currentDate.getDate() - modifyAttendanceLimit);
   const formatedSevenDaysAgo = shortDateFormat(sevenDaysAgo);
+  // Same 15-day mark/modify window as the dashboard
+  const fifteenDaysAgo = new Date();
+  fifteenDaysAgo.setDate(currentDate.getDate() - 15);
+  const formattedFifteenDaysAgo = shortDateFormat(fifteenDaysAgo);
   const currentAttendance =
     formattedAttendanceData?.[dateString] || 'notMarked';
   let attendanceStatus;
@@ -231,7 +235,8 @@ function AttendanceStatus({
                 learnerAttendanceStatus === 'notMarked' ||
                 (attendanceStatus !== 'futureDate' &&
                   modifyAttendanceLimit > 0 &&
-                  formatedSevenDaysAgo > selectedDate)
+                  formatedSevenDaysAgo > selectedDate) ||
+                formattedFifteenDaysAgo > selectedDate
               }
               className="one-line-text"
             >
