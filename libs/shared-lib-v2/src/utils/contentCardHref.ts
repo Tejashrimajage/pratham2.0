@@ -10,6 +10,9 @@ export const CONTENT_CARD_PLAYER_MIME_TYPES = [
   'application/epub',
   'video/x-youtube',
   'application/vnd.sunbird.questionset',
+  'audio/mp3',
+  'audio/wav',
+  'audio/mpeg',
 ] as const;
 
 /** Matches default card navigation in mfes/content List.tsx handleCardClickLocal */

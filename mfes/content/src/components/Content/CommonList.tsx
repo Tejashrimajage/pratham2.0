@@ -43,6 +43,9 @@ const SUPPORTED_MIME_TYPES = [
   'application/epub',
   'video/x-youtube',
   'application/vnd.sunbird.questionset',
+  'audio/mp3',
+  'audio/wav',
+  'audio/mpeg',
 ];
 
 interface TabItem {
