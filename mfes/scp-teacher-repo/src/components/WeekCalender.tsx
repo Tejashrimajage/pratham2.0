@@ -6,7 +6,9 @@ import { addDays, format, isSameDay, subDays } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import { dashboardDaysLimit, eventDaysLimit } from '../../app.config';
-import useDeterminePathColor from '../hooks/useDeterminePathColor';
+import useDeterminePathColor, {
+  useAttendanceRingStyles,
+} from '../hooks/useDeterminePathColor';
 
 {/* If required uncomment below code for distinguishing zoom attendance marked from manual marking */}
 // import Image from 'next/image';
@@ -31,6 +33,7 @@ const Calendar: React.FC<any> = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedItemRef = useRef<HTMLDivElement>(null);
   const determinePathColor = useDeterminePathColor();
+  const attendanceRingStyles = useAttendanceRingStyles();
   useEffect(() => {
     const scrollContainer = scrollContainerRef.current;
     const selectedItem = selectedItemRef.current;
@@ -101,6 +104,7 @@ const Calendar: React.FC<any> = ({
     let percentage = 0;
     let pathColor;
     let showCircularProgress = false;
+    let isAttendanceMarked = false;
     const eventScheduled = eventData?.[format(day, 'yyyy-MM-dd')];
 
     if (data != null) {
@@ -119,9 +123,7 @@ const Calendar: React.FC<any> = ({
         percentage = 100;
       } else {
         showCircularProgress = dayDataValuesExist;
-        if (dayDataValuesExist && presentPercentage === 0) {
-          percentage = 100;
-        }
+        isAttendanceMarked = dayDataValuesExist;
       }
     }
 
@@ -196,12 +198,16 @@ const Calendar: React.FC<any> = ({
               >
                 <CircularProgressbar
                   value={percentage}
-                  styles={buildStyles({
-                    textColor: pathColor,
-                    pathColor: pathColor,
-                    trailColor: '#E6E6E6',
-                    strokeLinecap: 'round',
-                  })}
+                  styles={buildStyles(
+                    isAttendanceMarked
+                      ? attendanceRingStyles()
+                      : {
+                          textColor: pathColor,
+                          pathColor: pathColor,
+                          trailColor: '#E6E6E6',
+                          strokeLinecap: 'round',
+                        }
+                  )}
                   strokeWidth={20}
                 />
               </Box>

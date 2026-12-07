@@ -8,7 +8,9 @@ import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import { formatToShowDateMonth, shortDateFormat } from '@/utils/helper';
 
 import { modifyAttendanceLimit } from '../../app.config';
-import useDeterminePathColor from '../hooks/useDeterminePathColor';
+import useDeterminePathColor, {
+  useAttendanceRingStyles,
+} from '../hooks/useDeterminePathColor';
 import { useTranslation } from 'next-i18next';
 import { useTheme } from '@mui/material/styles';
 
@@ -47,6 +49,7 @@ function AttendanceStatus({
 }: Readonly<AttendanceStatusProps>) {
   const { t } = useTranslation();
   const determinePathColor = useDeterminePathColor();
+  const attendanceRingStyles = useAttendanceRingStyles();
   const selectedDate = shortDateFormat(onDateSelection);
   const dateString = shortDateFormat(onDateSelection);
   const attendanceData = formattedAttendanceData?.[dateString];
@@ -134,12 +137,7 @@ function AttendanceStatus({
                     <Box width={'25px'} marginTop={'6px'} height={'2rem'}>
                       <CircularProgressbar
                         value={presentPercentage}
-                        styles={buildStyles({
-                          textColor: pathColor,
-                          pathColor: pathColor,
-                          trailColor: '#E6E6E6',
-                          strokeLinecap: 'round',
-                        })}
+                        styles={buildStyles(attendanceRingStyles())}
                         strokeWidth={20}
                       />
                     </Box>
