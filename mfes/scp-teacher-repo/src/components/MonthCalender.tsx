@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import Calendar from 'react-calendar';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import { shortDateFormat } from '@/utils/helper';
-import useDeterminePathColor from '../hooks/useDeterminePathColor';
+import { useAttendanceRingStyles } from '../hooks/useDeterminePathColor';
 import useStore from '../store/store';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import { format } from 'date-fns';
@@ -65,7 +65,7 @@ const MonthCalender: React.FC<CalendarWithAttendanceProps> = ({
   const [selectedDates, setSelectedDates] = useState<
     [Date | null, Date | null] | null
   >(null);
-  const determinePathColor = useDeterminePathColor();
+  const attendanceRingStyles = useAttendanceRingStyles();
   //  useEffect(() => {
   //   const currentDate = new Date();
   //   localStorage.setItem('activeStartDate', currentDate.toDateString());
@@ -204,22 +204,14 @@ const MonthCalender: React.FC<CalendarWithAttendanceProps> = ({
       const presentPercentage =
         parseFloat(String(attendanceData?.present_percentage)) || 0;
 
-      const pathColor = determinePathColor(presentPercentage);
-
       const status = 'present';
       switch (status) {
         case 'present':
           return (
             <div className="circularProgressBar">
               <CircularProgressbar
-                // 0% marked: fill the ring so the red shows (same as WeekCalender)
-                value={presentPercentage === 0 ? 100 : presentPercentage}
-                styles={buildStyles({
-                  textColor: pathColor,
-                  pathColor: pathColor,
-                  trailColor: '#E6E6E6',
-                  strokeLinecap: 'round',
-                })}
+                value={presentPercentage}
+                styles={buildStyles(attendanceRingStyles())}
                 strokeWidth={20}
               />
             </div>

@@ -74,7 +74,7 @@ import { modifyAttendanceLimit } from '../../app.config';
 import calendar from '../assets/images/calendar.svg';
 import Header from '../components/Header';
 import Loader from '../components/Loader';
-import useDeterminePathColor from '../hooks/useDeterminePathColor';
+import { useAttendanceRingStyles } from '../hooks/useDeterminePathColor';
 
 import { fetchAttendanceDetails } from '@/components/AttendanceDetails';
 import CentralizedModal from '@/components/CentralizedModal';
@@ -152,7 +152,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
     React.useState<any>(cohortsData);
   const router = useRouter();
   const theme = useTheme<any>();
-  const determinePathColor = useDeterminePathColor();
+  const attendanceRingStyles = useAttendanceRingStyles();
   const currentDate = new Date();
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(currentDate.getDate() - modifyAttendanceLimit);
@@ -859,11 +859,6 @@ const Dashboard: React.FC<DashboardProps> = () => {
     }
   }
   const presentPercentage = parseFloat(currentAttendance?.present_percentage);
-  const pathColor = determinePathColor(presentPercentage);
-  // At 0% the progress path is not drawn at all, so the circle would show only
-  // the grey trail. Draw a full ring instead so it renders in the 0% colour.
-  const progressValue =
-    presentPercentage === 0 ? 100 : currentAttendance?.present_percentage;
 
   const handleMoreDetailsClicked = () => {
     logEvent({
@@ -1204,17 +1199,15 @@ const Dashboard: React.FC<DashboardProps> = () => {
                                     currentAttendance !== 'futureDate' && (
                                       <>
                                         <CircularProgressbar
-                                          value={progressValue}
+                                          value={presentPercentage}
                                           background
                                           backgroundPadding={8}
-                                          styles={buildStyles({
-                                            textColor: pathColor,
-                                            pathColor: pathColor,
-                                            trailColor: '#E6E6E6',
-                                            strokeLinecap: 'round',
-                                            backgroundColor:
-                                              theme.palette.warning['A400'],
-                                          })}
+                                          styles={buildStyles(
+                                            attendanceRingStyles({
+                                              backgroundColor:
+                                                theme.palette.warning['A400'],
+                                            })
+                                          )}
                                           className="fs-24 htw-24"
                                           strokeWidth={20}
                                         />
