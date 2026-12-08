@@ -12,6 +12,10 @@ import { checkAuth } from '@shared-lib-v2/utils/AuthService';
 import { showToastMessage } from '@learner/components/ToastComponent/Toastify';
 import { getUserDetails, updateUser } from '@learner/utils/API/userService';
 import { L2_INTEREST_FIELD_ID } from '@learner/utils/app.constant';
+import { calculateAgeFromDate } from '@shared-lib-v2/DynamicForm/utils/helper';
+
+// The L2 course offer is only for adult learners.
+const L2_MIN_AGE = 18;
 
 export interface TopicProp {
   topic: string;
@@ -33,6 +37,7 @@ const LTwoCourse: React.FC = () => {
   const [topics, setTopics] = useState<TopicProp[]>([]);
   const [userResponse, setUserResponse] = useState<any>(null);
   const [isInterested, setIsInterested] = useState(false);
+  const [isUnderAge, setIsUnderAge] = useState(false);
   const [selectedTopic, setSelectedTopic] = React.useState<
     TopicProp | undefined
   >(undefined);
@@ -45,6 +50,12 @@ const LTwoCourse: React.FC = () => {
         if (userId && tenantId) {
           try {
             const { result } = await getUserDetails(userId, true);
+            // Learners below 18 never see the L2 offer, so skip fetching courses.
+            const dob = result?.userData?.dob;
+            if (dob && calculateAgeFromDate(dob) < L2_MIN_AGE) {
+              setIsUnderAge(true);
+              return;
+            }
             const customFieldsJson = getCustomFieldValueFromArray(
               result?.userData?.customFields,
               [
@@ -81,9 +92,9 @@ const LTwoCourse: React.FC = () => {
     fetchTopics();
   }, []);
 
-  // Return null if there are no topics, or the learner has already confirmed
+  // Return null if the learner is below 18, there are no topics, or the learner has already confirmed
   // interest and isn't currently looking at the post-submit confirmation modal
-  if (topics.length === 0 || (isInterested && !isModalOpen)) {
+  if (isUnderAge || topics.length === 0 || (isInterested && !isModalOpen)) {
     return null;
   }
 
