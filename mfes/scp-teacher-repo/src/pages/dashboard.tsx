@@ -1334,17 +1334,10 @@ const Dashboard: React.FC<DashboardProps> = () => {
                                     currentAttendance === 'futureDate' ||
                                     classId === 'all' ||
                                     formattedFifteenDaysAgo > selectedDate ||
-                                    Number(
-                                      attendanceData?.numberOfCohortMembers &&
-                                        attendanceData.numberOfCohortMembers !==
-                                          0
-                                        ? (
-                                            (attendanceData.presentCount /
-                                              attendanceData.numberOfCohortMembers) *
-                                            100
-                                          ).toFixed(2)
-                                        : '0'
-                                    ) === 0
+                                    // Disable only when no one is marked; all-absent is still resettable
+                                    (attendanceData?.presentCount ?? 0) +
+                                      (attendanceData?.absentCount ?? 0) ===
+                                      0
                                   }
                                 >
                                   {t('COMMON.RESET')}
