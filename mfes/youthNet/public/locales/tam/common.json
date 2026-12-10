@@ -1320,5 +1320,24 @@
   "NO_USERS_FOUND_FOR_CATEGORY": "இந்த பிரிவில் பயனர்கள் இல்லை",
   "COURSE_COMPLETION": "கோர்ஸ் நிறைவு",
   "COMPLETED": "முடிக்கப்பட்டது",
-  "IN_PROGRESS": "முன்னேற்றத்தில் உள்ளது"
+  "IN_PROGRESS": "முன்னேற்றத்தில் உள்ளது",
+  "MY_TEACHING_CENTER": {
+    "ACTION": "செயல்",
+    "VIEW": "பார்க்க",
+    "YOUTH_DETAILS": "இளைஞர் விவரங்கள்",
+    "EMAIL": "மின்னஞ்சல்",
+    "LOCATION": "இடம்",
+    "ENROLMENT_NO": "பதிவு எண்",
+    "FIRST_NAME": "முதல் பெயர்",
+    "MIDDLE_NAME": "நடுப் பெயர்",
+    "LAST_NAME": "கடைசி பெயர்",
+    "FAMILY_MEMBER_DETAILS": "குடும்ப உறுப்பினர் விவரங்கள்",
+    "FATHER": "தந்தை",
+    "MOTHER": "தாய்",
+    "SPOUSE": "வாழ்க்கைத் துணை",
+    "DATE_OF_BIRTH": "பிறந்த தேதி",
+    "GENDER": "பாலினம்",
+    "EDUCATIONAL_QUALIFICATION": "கல்வித் தகுதி",
+    "MOBILE_NO": "கைபேசி எண்"
+  }
 }

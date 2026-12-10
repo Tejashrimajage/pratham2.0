@@ -1,4 +1,4 @@
-import { put } from '@shared-lib';
+import { get, put } from '@shared-lib';
 import API_ENDPOINTS from '../../utils/API/APIEndpoints';
 import { fetchCohortMemberList } from '../MyClassDetailsService';
 import { Role } from '../../utils/app.constant';
@@ -44,6 +44,104 @@ export const getLearnerDisplayName = (user: any): string => {
   const first = user?.firstName || user?.name || '';
   const last = user?.lastName || '';
   return [first, last].filter(Boolean).join(' ').trim() || '-';
+};
+
+// Reads a field by label from cohortmember/list (`customField`) or user/read (`customFields`).
+const getLearnerFieldByLabel = (user: any, label: string): string => {
+  const fields = [...(user?.customField || []), ...(user?.customFields || [])];
+  const raw = fields.find((field: any) => field.label === label)?.selectedValues?.[0];
+  if (raw == null || raw === '') return '';
+  return String(typeof raw === 'object' ? raw.label ?? raw.value ?? '' : raw);
+};
+
+const toTitleCase = (text: string) =>
+  text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : '';
+
+// Option codes like GRADE_1 -> "Grade 1"; normal text is left as is.
+const humanizeCode = (text: string) =>
+  /^[A-Z0-9_]+$/.test(text) ? text.split('_').map(toTitleCase).join(' ') : text;
+
+// cohortmember/list has no dob/gender (and may miss some fields), so read each learner's full profile.
+export const getLearnerDetails = async (userIds: string[]): Promise<Record<string, any>> => {
+  const entries = await Promise.all(
+    userIds.map(async (userId) => {
+      try {
+        const response = await get(API_ENDPOINTS.userReadWithField(userId));
+        return [userId, response?.data?.result?.userData] as const;
+      } catch {
+        return [userId, null] as const;
+      }
+    })
+  );
+  return Object.fromEntries(entries.filter(([, data]) => data));
+};
+
+const FAMILY_RELATIONS = [
+  { relation: 'father', label: 'FATHER_NAME', relationKey: 'FATHER' },
+  { relation: 'mother', label: 'MOTHER_NAME', relationKey: 'MOTHER' },
+  { relation: 'spouse', label: 'SPOUSE_NAME', relationKey: 'SPOUSE' },
+];
+
+// The FAMILY_MEMBER_DETAILS choice says which name was given; fall back to the first name present.
+const getFamilyMember = (user: any): LearnerProfile['familyMember'] => {
+  const fields = [...(user?.customField || []), ...(user?.customFields || [])];
+  const raw = fields.find((field: any) => field.label === 'FAMILY_MEMBER_DETAILS')?.selectedValues?.[0];
+  const selection = (
+    typeof raw === 'object' && raw ? `${raw.value ?? ''} ${raw.label ?? ''}` : String(raw ?? '')
+  ).toLowerCase();
+  const withNames = FAMILY_RELATIONS.map((r) => ({ ...r, name: getLearnerFieldByLabel(user, r.label) }));
+  const match =
+    withNames.find((r) => r.name && selection.includes(r.relation)) ||
+    withNames.find((r) => r.name);
+  return match ? { name: match.name, relationKey: match.relationKey } : null;
+};
+
+export interface LearnerProfile {
+  enrollmentId: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  // Name of the selected family member; relation is a MY_TEACHING_CENTER label key.
+  familyMember: { name: string; relationKey: string } | null;
+  dob: string;
+  gender: string;
+  education: string;
+  mobile: string;
+  email: string;
+  location: string;
+}
+
+// Profile columns for the learner table; '-' when a value is missing.
+// `details` (user/read data) is merged over the cohortmember/list row.
+export const getLearnerProfile = (row: any, details?: any): LearnerProfile => {
+  const user = details
+    ? { ...row, ...details, customField: row?.customField, customFields: details?.customFields }
+    : row;
+  const dob = user?.dob ? new Date(user.dob) : null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    enrollmentId: user?.enrollmentId || '-',
+    firstName: user?.firstName || user?.name || '-',
+    middleName: user?.middleName || '-',
+    lastName: user?.lastName || '-',
+    familyMember: getFamilyMember(user),
+    dob:
+      dob && !isNaN(dob.getTime())
+        ? `${pad(dob.getDate())}-${pad(dob.getMonth() + 1)}-${dob.getFullYear()}`
+        : '-',
+    gender: toTitleCase(user?.gender || getLearnerFieldByLabel(user, 'GENDER')) || '-',
+    education:
+      humanizeCode(
+        getLearnerFieldByLabel(user, 'HIGHEST_EDCATIONAL_QUALIFICATION_OR_LAST_PASSED_GRADE')
+      ) || '-',
+    mobile: user?.mobile ? String(user.mobile) : '-',
+    email: user?.email || '-',
+    location:
+      ['STATE', 'DISTRICT', 'BLOCK', 'VILLAGE']
+        .map((label) => getLearnerFieldByLabel(user, label))
+        .filter(Boolean)
+        .join(' / ') || '-',
+  };
 };
 
 export interface GetBatchLearnersParams {
