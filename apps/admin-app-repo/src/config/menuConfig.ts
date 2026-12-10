@@ -153,38 +153,23 @@ export const MENU_CONFIG = {
       roles: [Role.ADMIN, Role.CENTRAL_ADMIN],
       subMenu: [
         {
-          title: 'SIDEBAR.MENTOR_LEADER',
-          link: '/user-leader',
-          roles: [Role.ADMIN, Role.CENTRAL_ADMIN],
-        },
-        // {
-        //   title: 'SIDEBAR.MENTOR',
-        //   link: '/mentor',
-        //   roles: [Role.ADMIN, Role.CENTRAL_ADMIN],
-        // },
-        {
-          title: 'SIDEBAR.YOUTH',
-          link: '/youth',
-          roles: [Role.ADMIN, Role.CENTRAL_ADMIN], // yet to come
-        },
-        {
-          title: 'SIDEBAR.CONTENT_CREATOR',
-          link: '/user-content-creator',
-          roles: [Role.CENTRAL_ADMIN],
-        },
-        {
-          title: 'SIDEBAR.CONTENT_REVIEWER',
-          link: '/user-content-reviewer',
-          roles: [Role.CENTRAL_ADMIN],
-        },
-        {
           title: 'SIDEBAR.STATE_LEAD',
           link: '/user-state-lead',
           roles: [Role.CENTRAL_ADMIN],
         },
         {
+          title: 'SIDEBAR.MENTOR_LEADER',
+          link: '/user-leader',
+          roles: [Role.ADMIN, Role.CENTRAL_ADMIN],
+        },
+        {
           title: 'SIDEBAR.MENTOR',
           link: '/user-mobilizer',
+          roles: [Role.ADMIN, Role.CENTRAL_ADMIN],
+        },
+        {
+          title: 'SIDEBAR.TRAINER',
+          link: '/user-trainer',
           roles: [Role.ADMIN, Role.CENTRAL_ADMIN],
         },
         {
@@ -193,9 +178,19 @@ export const MENU_CONFIG = {
           roles: [Role.CENTRAL_ADMIN],
         },
         {
-          title: 'SIDEBAR.TRAINER',
-          link: '/user-trainer',
-          roles: [Role.ADMIN, Role.CENTRAL_ADMIN],
+          title: 'SIDEBAR.CONTENT_REVIEWER',
+          link: '/user-content-reviewer',
+          roles: [Role.CENTRAL_ADMIN],
+        },
+        {
+          title: 'SIDEBAR.CONTENT_CREATOR',
+          link: '/user-content-creator',
+          roles: [Role.CENTRAL_ADMIN],
+        },
+        {
+          title: 'SIDEBAR.YOUTH',
+          link: '/youth',
+          roles: [Role.ADMIN, Role.CENTRAL_ADMIN], // yet to come
         },
       ],
     },
