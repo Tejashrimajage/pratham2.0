@@ -740,5 +740,24 @@
     "PLACE_PAPER_ON_FLAT_CLEAN_SURFACE": "• കടലാസ് പരന്നതും വൃത്തിയുള്ളതുമായ പ്രതലത്തിൽ വയ്ക്കുക",
     "READ_LESS": "കുറച്ച് വായിക്കുക",
     "READ_MORE": "കൂടുതൽ വായിക്കുക"
+  },
+  "MY_TEACHING_CENTER": {
+    "ACTION": "പ്രവർത്തനം",
+    "VIEW": "കാണുക",
+    "YOUTH_DETAILS": "യുവാവിന്റെ വിവരങ്ങൾ",
+    "EMAIL": "ഇമെയിൽ",
+    "LOCATION": "സ്ഥലം",
+    "ENROLMENT_NO": "എൻറോൾമെന്റ് നമ്പർ",
+    "FIRST_NAME": "പേരിന്റെ ആദ്യഭാഗം",
+    "MIDDLE_NAME": "മധ്യനാമം",
+    "LAST_NAME": "കുടുംബപ്പേര്",
+    "FAMILY_MEMBER_DETAILS": "കുടുംബാംഗത്തിന്റെ വിവരങ്ങൾ",
+    "FATHER": "പിതാവ്",
+    "MOTHER": "മാതാവ്",
+    "SPOUSE": "ജീവിതപങ്കാളി",
+    "DATE_OF_BIRTH": "ജനനത്തീയതി",
+    "GENDER": "ലിംഗഭേദം",
+    "EDUCATIONAL_QUALIFICATION": "വിദ്യാഭ്യാസ യോഗ്യത",
+    "MOBILE_NO": "മൊബൈൽ നമ്പർ"
   }
 }

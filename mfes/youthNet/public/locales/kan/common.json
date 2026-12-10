@@ -1320,5 +1320,24 @@
   "NO_USERS_FOUND_FOR_CATEGORY": "ಈ ವರ್ಗಕ್ಕೆ ಯಾವುದೇ ಯೂಸರ್ ಕಂಡುಬಂದಿಲ್ಲ.",
   "COURSE_COMPLETION": "ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಸುವಿಕೆ",
   "COMPLETED": "ಪೂರ್ಣಗೊಂಡಿದೆ",
-  "IN_PROGRESS": "ಪ್ರಗತಿಯಲ್ಲಿದೆ"
+  "IN_PROGRESS": "ಪ್ರಗತಿಯಲ್ಲಿದೆ",
+  "MY_TEACHING_CENTER": {
+    "ACTION": "ಕ್ರಿಯೆ",
+    "VIEW": "ವೀಕ್ಷಿಸಿ",
+    "YOUTH_DETAILS": "ಯುವಕರ ವಿವರಗಳು",
+    "EMAIL": "ಇಮೇಲ್",
+    "LOCATION": "ಸ್ಥಳ",
+    "ENROLMENT_NO": "ನೋಂದಣಿ ಸಂಖ್ಯೆ",
+    "FIRST_NAME": "ಮೊದಲ ಹೆಸರು",
+    "MIDDLE_NAME": "ಮಧ್ಯದ ಹೆಸರು",
+    "LAST_NAME": "ಕೊನೆಯ ಹೆಸರು",
+    "FAMILY_MEMBER_DETAILS": "ಕುಟುಂಬ ಸದಸ್ಯರ ವಿವರಗಳು",
+    "FATHER": "ತಂದೆ",
+    "MOTHER": "ತಾಯಿ",
+    "SPOUSE": "ಸಂಗಾತಿ",
+    "DATE_OF_BIRTH": "ಜನ್ಮ ದಿನಾಂಕ",
+    "GENDER": "ಲಿಂಗ",
+    "EDUCATIONAL_QUALIFICATION": "ಶೈಕ್ಷಣಿಕ ಅರ್ಹತೆ",
+    "MOBILE_NO": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ"
+  }
 }

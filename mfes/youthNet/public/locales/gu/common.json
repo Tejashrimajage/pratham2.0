@@ -1320,5 +1320,24 @@
   "NO_USERS_FOUND_FOR_CATEGORY": "આ શ્રેણી માટે કોઈ વપરાશકર્તાઓ મળ્યા નથી.",
   "COURSE_COMPLETION": "કોર્સ/ અભ્યાસક્રમ પૂર્ણ",
   "COMPLETED": "પૂર્ણ",
-  "IN_PROGRESS": "પ્રગતિમાં છે"
+  "IN_PROGRESS": "પ્રગતિમાં છે",
+  "MY_TEACHING_CENTER": {
+    "ACTION": "ક્રિયા",
+    "VIEW": "જુઓ",
+    "YOUTH_DETAILS": "યુવાની વિગતો",
+    "EMAIL": "ઇમેઇલ",
+    "LOCATION": "સ્થાન",
+    "ENROLMENT_NO": "નોંધણી નંબર",
+    "FIRST_NAME": "પ્રથમ નામ",
+    "MIDDLE_NAME": "મધ્ય નામ",
+    "LAST_NAME": "અટક",
+    "FAMILY_MEMBER_DETAILS": "પરિવારના સભ્યની વિગતો",
+    "FATHER": "પિતા",
+    "MOTHER": "માતા",
+    "SPOUSE": "જીવનસાથી",
+    "DATE_OF_BIRTH": "જન્મ તારીખ",
+    "GENDER": "લિંગ",
+    "EDUCATIONAL_QUALIFICATION": "શૈક્ષણિક લાયકાત",
+    "MOBILE_NO": "મોબાઇલ નંબર"
+  }
 }

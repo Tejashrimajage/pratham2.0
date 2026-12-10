@@ -1320,5 +1320,24 @@
   "NO_USERS_FOUND_FOR_CATEGORY": "ఈ వర్గానికి వినియోగదారులు ఎవరూ కనుగొనబడలేదు",
   "COURSE_COMPLETION": "కోర్సు పూర్తి",
   "COMPLETED": "పూర్తయింది",
-  "IN_PROGRESS": "పురోగతిలో ఉంది"
+  "IN_PROGRESS": "పురోగతిలో ఉంది",
+  "MY_TEACHING_CENTER": {
+    "ACTION": "చర్య",
+    "VIEW": "చూడండి",
+    "YOUTH_DETAILS": "యువత వివరాలు",
+    "EMAIL": "ఇమెయిల్",
+    "LOCATION": "స్థానం",
+    "ENROLMENT_NO": "నమోదు సంఖ్య",
+    "FIRST_NAME": "మొదటి పేరు",
+    "MIDDLE_NAME": "మధ్య పేరు",
+    "LAST_NAME": "ఇంటి పేరు",
+    "FAMILY_MEMBER_DETAILS": "కుటుంబ సభ్యుని వివరాలు",
+    "FATHER": "తండ్రి",
+    "MOTHER": "తల్లి",
+    "SPOUSE": "జీవిత భాగస్వామి",
+    "DATE_OF_BIRTH": "పుట్టిన తేదీ",
+    "GENDER": "లింగం",
+    "EDUCATIONAL_QUALIFICATION": "విద్యార్హత",
+    "MOBILE_NO": "మొబైల్ నంబర్"
+  }
 }

@@ -1320,5 +1320,24 @@
   "NO_USERS_FOUND_FOR_CATEGORY": "ଏହି ବର୍ଗ ପାଇଁ କୌଣସି ୟୁଜର  ମିଳିଲେ ନାହିଁ।",
   "COURSE_COMPLETION": "ପାଠ୍ୟକ୍ରମ ସମାପ୍ତି",
   "COMPLETED": "ସମ୍ପୂର୍ଣ୍ଣ",
-  "IN_PROGRESS": "ପ୍ରଗତି ହେଉଛି"
+  "IN_PROGRESS": "ପ୍ରଗତି ହେଉଛି",
+  "MY_TEACHING_CENTER": {
+    "ACTION": "କାର୍ଯ୍ୟ",
+    "VIEW": "ଦେଖନ୍ତୁ",
+    "YOUTH_DETAILS": "ଯୁବକଙ୍କ ବିବରଣୀ",
+    "EMAIL": "ଇମେଲ୍",
+    "LOCATION": "ସ୍ଥାନ",
+    "ENROLMENT_NO": "ନାମଲେଖା ନମ୍ବର",
+    "FIRST_NAME": "ପ୍ରଥମ ନାମ",
+    "MIDDLE_NAME": "ମଧ୍ୟ ନାମ",
+    "LAST_NAME": "ଶେଷ ନାମ",
+    "FAMILY_MEMBER_DETAILS": "ପରିବାର ସଦସ୍ୟଙ୍କ ବିବରଣୀ",
+    "FATHER": "ପିତା",
+    "MOTHER": "ମାତା",
+    "SPOUSE": "ଜୀବନସାଥୀ",
+    "DATE_OF_BIRTH": "ଜନ୍ମ ତାରିଖ",
+    "GENDER": "ଲିଙ୍ଗ",
+    "EDUCATIONAL_QUALIFICATION": "ଶିକ୍ଷାଗତ ଯୋଗ୍ୟତା",
+    "MOBILE_NO": "ମୋବାଇଲ୍ ନମ୍ବର"
+  }
 }
