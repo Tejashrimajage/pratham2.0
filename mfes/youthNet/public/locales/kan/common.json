@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "ಹಾಜರಾತಿಯನ್ನು ಮರುಹೊಂದಿಸುವುದೇ?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "ಹಾಜರಾತಿಯನ್ನು ಮರುಹೊಂದಿಸುವುದರಿಂದ, ಈ ದಿನದ ಎಲ್ಲಾ ಗುರುತಿಸಲಾದ ಹಾಜರಾತಿಗಳು ತೆರವುಗೊಳಿಸಲ್ಪಡುತ್ತವೆ.",
+    "RESET_ATTENDANCE_BUTTON": "ಹಾಜರಾತಿಯನ್ನು ಮರುಹೊಂದಿಸಿ",
     "LANGUAGE": "ಭಾಷೆ",
     "LOADING": "ಲೋಡ್ ಆಗುತ್ತಿದೆ",
     "MARK": "ಗುರುತು",
@@ -220,6 +223,9 @@
     "PASSWORD_SAME_AS_OLD": "ಪಾಸ್‌ವರ್ಡ್ ಹಳೆದಂತೆಯೇ ಇದೆ"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "ಈ ದಿನಾಂಕಕ್ಕೆ ಹಾಜರಾತಿ ಮುಚ್ಚಲಾಗಿದೆ",
+    "BATCH": "ಬ್ಯಾಚ್",
+    "TODAY": "ಇಂದು",
     "DASHBOARD": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
     "WORKSPACE": "ಕಾರ್ಯಸ್ಥಳ",
     "DAY_WISE_ATTENDANCE": "ದಿನನಿತ್ಯದ ಹಾಜರಾತಿ",
@@ -261,6 +267,7 @@
     "SEARCH_MENTOR": "ಮೆಂಟರ್ ಗಾಗಿ ಸರ್ಚ್"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "ಹಾಜರಾತಿಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಮರುಹೊಂದಿಸಲಾಗಿದೆ",
     "TOTAL_STUDENTS": "ಒಟ್ಟು ಕಲಿಯುವವರ ಸಂಖ್ಯೆ: {{count}}",
     "ACTIVE_STUDENTS": "ಆಕ್ಟಿವ್ ಆಗಿ ಕಲಿಯುವವರು: {{count}}",
     "DROPOUT_STUDENTS": "ಶಾಲೆ ಬಿಡುವ ವಿದ್ಯಾರ್ಥಿಗಳು: {{count}}",

@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "હાજરી રીસેટ કરીએ?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "હાજરી રીસેટ કરવાથી આજના દિવસની નોંધાયેલી તમામ હાજરી સાફ થઈ જશે.",
+    "RESET_ATTENDANCE_BUTTON": "હાજરી રીસેટ કરો",
     "LANGUAGE": "ભાષા",
     "LOADING": "લોડ કરી રહ્યા છીએ",
     "MARK": "ચિન્હ /નિશાની",
@@ -220,6 +223,9 @@
     "PASSWORD_SAME_AS_OLD": "પાસવર્ડ જુના જેવો જ"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "આ તારીખ માટે હાજરી બંધ છે",
+    "BATCH": "બેચ",
+    "TODAY": "આજે",
     "DASHBOARD": "ડેશબોર્ડ",
     "WORKSPACE": "વર્કસ્પેસ",
     "DAY_WISE_ATTENDANCE": "દિવસ મુજબની હાજરી",
@@ -261,6 +267,7 @@
     "SEARCH_MENTOR": "માર્ગદર્શક શોધો"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "હાજરી સફળતાપૂર્વક રીસેટ કરવામાં આવી",
     "TOTAL_STUDENTS": "શીખનારાઓની કુલ સંખ્યા: {{count}}",
     "ACTIVE_STUDENTS": "સક્રિય શીખનારા: {{count}}",
     "DROPOUT_STUDENTS": "ડ્રોપઆઉટ લર્નર્સ: {{count}}",

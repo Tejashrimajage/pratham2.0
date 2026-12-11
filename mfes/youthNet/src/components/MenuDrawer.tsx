@@ -404,6 +404,7 @@ const MenuDrawer: React.FC<DrawerProps> = ({
   const isPlacementRetentionCoordinator =
     typeof window !== 'undefined' &&
     window.localStorage.getItem('role') === Role.PLACEMENT_RETENTION_COORDINATOR;
+  const isTrainerDashboard = router.pathname === '/trainer-dashboard';
   const isL2InterestedQueue = router.pathname.includes('/l2-interested-queue');
   const isMyTeachingCenter = router.pathname.includes('/my-teaching-center');
   const isPlacements = router.pathname.includes('/placements');
@@ -679,6 +680,18 @@ const MenuDrawer: React.FC<DrawerProps> = ({
 
         {tenantName === TENANT_DATA.YOUTHNET && isTrainer && (
           <Box>
+            <NavItem
+              collapsed={collapsed}
+              isActive={isTrainerDashboard}
+              icon={<DashboardOutlinedIcon sx={{ fontSize: '24px !important' }} />}
+              onClick={() => {
+                closeDrawer();
+                router.push('/trainer-dashboard');
+              }}
+              label={t('DASHBOARD.DASHBOARD')}
+              sx={{ marginTop: '25px' }}
+            />
+
             <NavItem
               collapsed={collapsed}
               isActive={isL2InterestedQueue}

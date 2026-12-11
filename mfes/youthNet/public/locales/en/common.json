@@ -177,6 +177,9 @@
   "PLACEMENT_DOCUMENT_DETAILS": "Placement Document Details",
   "PLACEMENT_TYPE": "Placement Type",
   "COMMON": {
+    "RESET_ATTENDANCE": "Reset Attendance?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "Resetting attendance will clear all marked attendance for this day.",
+    "RESET_ATTENDANCE_BUTTON": "Reset Attendance",
     "LANGUAGE": "Language",
     "LOADING": "Loading",
     "MARK": "Mark",
@@ -398,6 +401,9 @@
     "PASSWORD_SAME_AS_OLD": "Password same as old"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "Attendance is closed for this date",
+    "BATCH": "Batch",
+    "TODAY": "Today",
     "DASHBOARD": "Dashboard",
     "L2_INTERESTED_QUEUE": "L2 Interested Queue",
     "BATCHES": "Batches",
@@ -443,6 +449,7 @@
     "SEARCH_MENTOR": "Search mentor"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "Attendance reset successfully",
     "TOTAL_STUDENTS": "Total: {{count}}",
     "ACTIVE_STUDENTS": "Active: {{count}}",
     "DROPOUT_STUDENTS": "Dropout: {{count}}",

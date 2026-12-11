@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "హాజరును రీసెట్ చేయాలా?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "హాజరును రీసెట్ చేయడం వలన, ఈ రోజుకు గుర్తించబడిన హాజరు అంతా తొలగించబడుతుంది.",
+    "RESET_ATTENDANCE_BUTTON": "హాజరును రీసెట్ చేయండి",
     "LANGUAGE": "భాష",
     "LOADING": "లోడ్ అవుతోంది / నింపుతోంది",
     "MARK": "మార్క్ / గుర్తు",
@@ -220,6 +223,9 @@
     "PASSWORD_SAME_AS_OLD": "పాస్‌వర్డ్ పాత దానిలాగే ఉంది"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "ఈ తేదీకి హాజరు నమోదు ముగిసింది",
+    "BATCH": "బ్యాచ్",
+    "TODAY": "ఈరోజు",
     "DASHBOARD": "డాష్‌బోర్డ్",
     "WORKSPACE": "వర్క్‌స్పేస్",
     "DAY_WISE_ATTENDANCE": "రోజువారీ హాజరు",
@@ -261,6 +267,7 @@
     "SEARCH_MENTOR": "గురువు కోసం వెతకండి"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "హాజరు విజయవంతంగా రీసెట్ చేయబడింది",
     "TOTAL_STUDENTS": "మొత్తం: {{count}}",
     "ACTIVE_STUDENTS": "యాక్టివ్: {{count}}",
     "DROPOUT_STUDENTS": "డ్రాపౌట్: {{count}}",

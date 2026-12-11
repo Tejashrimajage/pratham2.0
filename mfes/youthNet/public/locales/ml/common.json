@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "Reset Attendance?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "Resetting attendance will clear all marked attendance for this day.",
+    "RESET_ATTENDANCE_BUTTON": "Reset Attendance",
     "LANGUAGE": "ഭാഷ",
     "LOADING": "ലോഡിംഗ്",
     "MARK": "അടയാളപ്പെടുത്തുക",
@@ -174,6 +177,9 @@
     "PASSWORD_SAME_AS_OLD": "പുതിയ പാസ്വേഡ് പഴയതോടു സമമാണ്"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "ഈ തീയതിയിലെ ഹാജർ രേഖപ്പെടുത്തൽ അവസാനിച്ചു",
+    "BATCH": "ബാച്ച്",
+    "TODAY": "ഇന്ന്",
     "DASHBOARD": "ഡാഷ്ബോർഡ്",
     "DAY_WISE_ATTENDANCE": "ദിനംപ്രതി ഹാജർ",
     "HISTORY": "ചരിത്രം",
@@ -207,6 +213,7 @@
     "ATTENDANCE": "ഹാജർ (%)"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "Attendance reset successfully",
     "TOTAL_STUDENTS": "മൊത്തം: {{count}}",
     "ACTIVE_STUDENTS": "സജീവം: {{count}}",
     "DROPOUT_STUDENTS": "അനുദിനം: {{count}}",

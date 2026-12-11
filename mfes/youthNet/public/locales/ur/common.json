@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "حاضری کو دوبارہ ترتیب دیں؟",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "حاضری کو دوبارہ ترتیب دینے سے اس دن کی تمام نشان زد حاضری مٹ جائے گی۔",
+    "RESET_ATTENDANCE_BUTTON": "حاضری کو دوبارہ ترتیب دیں۔",
     "LANGUAGE": "زبان",
     "LOADING": "لوڈ نگ۔",
     "MARK": "نشان",
@@ -248,6 +251,9 @@
     "PASSWORD_SAME_AS_OLD": "پاس ورڈ وہی پرانا ہے۔"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "اس تاریخ کے لیے حاضری بند ہے",
+    "BATCH": "بیچ",
+    "TODAY": "آج",
     "DASHBOARD": "ڈیش بورڈ",
     "WORKSPACE": "کام کی جگہ",
     "DAY_WISE_ATTENDANCE": "دن کے حساب سے حاضری",
@@ -290,6 +296,7 @@
     "RETENTION": "ریٹینشن"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "حاضری کامیابی سے دوبارہ ترتیب دی گئی۔",
     "TOTAL_STUDENTS": "کل طلباء",
     "ACTIVE_STUDENTS": "فعال طلباء",
     "DROPOUT_STUDENTS": "ڈراپ آؤٹ طلباء",

@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "उपस्थिती रीसेट करायची आहे का?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "उपस्थिती रीसेट केल्यास या दिवसाची सर्व नोंदवलेली उपस्थिती हटवली जाईल.",
+    "RESET_ATTENDANCE_BUTTON": "उपस्थिती रीसेट करा",
     "LANGUAGE": "भाषा",
     "LOADING": "लोड होत आहे",
     "MARK": "मार्क",
@@ -248,6 +251,9 @@
     "PASSWORD_SAME_AS_OLD": "पासवर्ड पूर्वीच्या पासवर्डसारखाच आहे"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "या तारखेसाठी हजेरी बंद आहे",
+    "BATCH": "बॅच",
+    "TODAY": "आज",
     "DASHBOARD": "डॅशबोर्ड",
     "WORKSPACE": "कार्यक्षेत्र",
     "DAY_WISE_ATTENDANCE": "दिवस-आधारित हजेरी",
@@ -290,6 +296,7 @@
     "RETENTION": "रिटेंशन"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "उपस्थिती यशस्वीरित्या रीसेट करण्यात आली आहे",
     "TOTAL_STUDENTS": "शिकणाऱ्यांची एकूण संख्या: {{count}}",
     "ACTIVE_STUDENTS": "सक्रिय शिकणारे: {{",
     "DROPOUT_STUDENTS": "ड्रॉपआउट शिकणारे: {{count}}",

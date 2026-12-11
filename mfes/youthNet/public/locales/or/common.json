@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "ଉପସ୍ଥାନ ରିସେଟ୍ କରିବେ?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "ଉପସ୍ଥାନକୁ ରିସେଟ୍ କରିବା ଦ୍ୱାରା ଏହି ଦିନର ସମସ୍ତ ଚିହ୍ନିତ ଉପସ୍ଥାନ ଖାଲି ହୋଇଯିବ।",
+    "RESET_ATTENDANCE_BUTTON": "ଉପସ୍ଥାନ ରିସେଟ୍ କରନ୍ତୁ",
     "LANGUAGE": "ଭାଷା",
     "LOADING": "ଲୋଡ୍ ହେଉଛି (Loading)",
     "MARK": "ଚିହ୍ନ (ମାର୍କ)",
@@ -220,6 +223,9 @@
     "PASSWORD_SAME_AS_OLD": "ପୁରୁଣା ପରି ପାସୱାର୍ଡ"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "ଏହି ତାରିଖ ପାଇଁ ଉପସ୍ଥିତି ବନ୍ଦ ଅଛି",
+    "BATCH": "ବ୍ୟାଚ୍",
+    "TODAY": "ଆଜି",
     "DASHBOARD": "ଦାଶବୋର୍ଡ",
     "WORKSPACE": "କାର୍ଯ୍ୟକ୍ଷେତ୍ର",
     "DAY_WISE_ATTENDANCE": "ଦିନ-ଅନୁସାରେ ଉପସ୍ଥିତି",
@@ -261,6 +267,7 @@
     "SEARCH_MENTOR": "ପରାମର୍ଶଦାତା ଖୋଜନ୍ତୁ"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "ଉପସ୍ଥାନକୁ ସଫଳତାର ସହ ରିସେଟ୍ କରାଯାଇଛି",
     "TOTAL_STUDENTS": "ମୋଟ ଶିକ୍ଷାର୍ଥୀ ସଂଖ୍ୟା: {{count}}",
     "ACTIVE_STUDENTS": "ସକ୍ରିୟ ଶିକ୍ଷାର୍ଥୀ: {{count}}",
     "DROPOUT_STUDENTS": "ଡ୍ରପଆଉଟ ହୋଇଥିବା ବିଦ୍ୟାର୍ଥୀ : {{count}}",

@@ -16,6 +16,9 @@ const API_ENDPOINTS = {
   accountLogin: `${baseurl}/account/login`,
 
   cohortMemberList: `${baseurl}/cohortmember/list`,
+  attendanceBulk: `${baseurl}/account/attendance/bulkAttendance`,
+  attendanceList: `${baseurl}/account/attendance/list`,
+  attendanceBulkDelete: `${baseurl}/account/attendance/bulkDelete`,
   myCohorts: (
     userId: string | string[],
     children?: boolean,

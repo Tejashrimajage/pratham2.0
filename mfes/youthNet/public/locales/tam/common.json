@@ -1,5 +1,8 @@
 {
   "COMMON": {
+    "RESET_ATTENDANCE": "வருகையை ரீசெட் செய்யவா?",
+    "RESET_ATTENDANCE_CONFIRM_MESSAGE": "வருகையை ரீசெட் செய்தால், அந்த நாளுக்கான அனைத்து வருகை பதிவுகளும் நீக்கப்படும்.",
+    "RESET_ATTENDANCE_BUTTON": "வருகையை ரீசெட் செய்யவும்",
     "LANGUAGE": "மொழி",
     "LOADING": "ஏற்றுகிறது",
     "MARK": "குறிக்க",
@@ -220,6 +223,9 @@
     "PASSWORD_SAME_AS_OLD": "கடவுச்சொல் பழையது போலவே உள்ளது"
   },
   "DASHBOARD": {
+    "ATTENDANCE_CLOSED": "இந்த தேதிக்கான வருகைப் பதிவு மூடப்பட்டுள்ளது",
+    "BATCH": "தொகுதி",
+    "TODAY": "இன்று",
     "DASHBOARD": "டாஷ்போர்டு",
     "WORKSPACE": "பணியிடம்",
     "DAY_WISE_ATTENDANCE": "நாள் வாரியான வருகை",
@@ -261,6 +267,7 @@
     "SEARCH_MENTOR": "வழிகாட்டியை தேடு"
   },
   "ATTENDANCE": {
+    "ATTENDANCE_RESET_SUCCESSFULLY": "வருகை வெற்றிகரமாக ரீசெட் செய்யப்பட்டது",
     "TOTAL_STUDENTS": "மொத்த மாணவர்களின் எண்ணிக்கை: {{count}}",
     "ACTIVE_STUDENTS": "செயல்படும் மாணவர்கள்: {{எண்ணிக்கை}}",
     "DROPOUT_STUDENTS": "டிராப்-அவுட்: {{count}}",
