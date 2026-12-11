@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
+import { Box, Button, Divider, FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import { useTranslation } from 'next-i18next';
@@ -11,6 +11,7 @@ import { MyTeachingCenterBatch } from '../../utils/Interfaces';
 import MarkBatchAttendanceModal from './MarkBatchAttendanceModal';
 import AttendanceRing from './AttendanceRing';
 import ResetBatchAttendanceModal from './ResetBatchAttendanceModal';
+import BatchAttendanceOverview from './BatchAttendanceOverview';
 import {
   AttendanceMark,
   BatchAttendanceByDate,
@@ -395,6 +396,9 @@ const DayWiseAttendance: React.FC = () => {
           </Button>
         </Box>
       </Box>
+
+      {batchId && <Divider sx={{ borderBottomWidth: '0.1rem', mt: '1rem' }} />}
+      <BatchAttendanceOverview batchId={batchId} reloadKey={reloadKey} />
 
       <MarkBatchAttendanceModal
         open={markOpen}
