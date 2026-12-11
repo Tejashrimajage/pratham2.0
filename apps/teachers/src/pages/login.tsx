@@ -292,10 +292,10 @@ const LoginComponent = () => {
             }
           } else if (tenant?.toLocaleLowerCase() === TENANT_DATA?.YOUTHNET?.toLowerCase()) {
             if (localStorage.getItem('role') === RoleNames.TEACHER) {
-              // Trainer (Instructor): go straight to the L2 Interested Queue,
+              // Trainer (Instructor): go straight to the trainer Dashboard,
               // skipping the /youth -> bare /youthnet hop every other
               // Youthnet role takes.
-              router.push('/youthnet/l2-interested-queue');
+              router.push('/youthnet/trainer-dashboard');
             } else if (localStorage.getItem('role') === RoleNames.PLACEMENT_RETENTION_COORDINATOR) {
               // Placement Retention Coordinator: go straight to the
               // Placements page, same shortcut as the Trainer role above.
@@ -336,7 +336,7 @@ const LoginComponent = () => {
         tenant?.toLowerCase() === TENANT_DATA.YOUTHNET?.toLowerCase()
       ) {
         if (localStorage.getItem('role') === RoleNames.TEACHER) {
-          router.push('/youthnet/l2-interested-queue');
+          router.push('/youthnet/trainer-dashboard');
         } else if (localStorage.getItem('role') === RoleNames.PLACEMENT_RETENTION_COORDINATOR) {
           router.push('/youthnet/placements');
         } else if (localStorage.getItem('role') === RoleNames.TEAM_LEADER) {

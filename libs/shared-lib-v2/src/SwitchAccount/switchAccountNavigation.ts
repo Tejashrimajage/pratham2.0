@@ -43,9 +43,9 @@ export const getSwitchAccountLandingPath = (
   }
 
   if (same(tenantName, TENANTS.YOUTHNET)) {
-    // Trainer (Instructor): L2 Interested Queue, as at login.
+    // Trainer (Instructor): trainer Dashboard, as at login.
     if (same(roleName, ROLES.INSTRUCTOR)) {
-      return '/youthnet/l2-interested-queue';
+      return '/youthnet/trainer-dashboard';
     }
     if (same(roleName, ROLES.PLACEMENT_RETENTION_COORDINATOR)) {
       return '/youthnet/placements';

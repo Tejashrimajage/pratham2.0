@@ -71,7 +71,11 @@ const useTrainerBatchAttendance = (initial: TrainerBatchAttendanceInitial = {}) 
         setCenterId((current) =>
           trainerCenters.some((center) => center.id === current) ? current : trainerCenters[0]?.id || ''
         );
-        setBatches(await getMyTeachingCenterBatches(taxonomy.domains, taxonomy.skills));
+        const list = await getMyTeachingCenterBatches(taxonomy.domains, taxonomy.skills);
+        // A link with only a batch opens on that batch's center.
+        const linkedBatch = initial.batchId && list.find((batch) => batch.cohortId === initial.batchId);
+        if (linkedBatch && linkedBatch.centerId) setCenterId(linkedBatch.centerId);
+        setBatches(list);
       })
       .catch((error) => {
         console.error('Error loading trainer centers/batches:', error);

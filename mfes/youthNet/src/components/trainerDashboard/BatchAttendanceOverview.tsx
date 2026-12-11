@@ -1,72 +1,40 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Box, Grid, Typography } from '@mui/material';
+import EastIcon from '@mui/icons-material/East';
 import { useTheme } from '@mui/material/styles';
 import { useTranslation } from 'next-i18next';
-import { format, startOfDay, subDays } from 'date-fns';
+import { useRouter } from 'next/router';
 import {
   getBatchLearners,
   getLearnerDisplayName,
 } from '../../services/myTeachingCenter/LearnerListService';
 import { getBatchAttendanceByDate } from '../../services/trainerDashboard/BatchAttendanceService';
+import OverviewCard from './OverviewCard';
+import {
+  countByUser,
+  formatLastSevenDays,
+  getAttendanceRange,
+  getBatchPercent,
+  isLowAttendance,
+} from './attendanceRange';
 
-// Same rule as SCP: below 32% present (with at least one absence) is low attendance.
-const LOW_ATTENDANCE_LIMIT = 32;
 const LEARNER_LIMIT = 300;
 
-interface OverviewCardProps {
-  label: string;
-  value: React.ReactNode;
-}
-
-// Same look as SCP's OverviewCard.
-const OverviewCard: React.FC<OverviewCardProps> = ({ label, value }) => {
-  const theme = useTheme<any>();
-  return (
-    <Box
-      sx={{
-        borderRadius: '1rem',
-        bgcolor: theme.palette.warning['A400'],
-        p: 2,
-        overflow: 'hidden',
-        display: 'flex',
-        alignItems: 'center',
-        minHeight: '6.2rem',
-        '@media (max-width: 600px)': { minHeight: '7.4rem' },
-      }}
-    >
-      <Box>
-        <Typography sx={{ fontSize: '11px', fontWeight: 600, color: theme.palette.warning['400'] }}>
-          {label}
-        </Typography>
-        <Box sx={{ mt: '4px', color: theme.palette.warning['300'], fontSize: '16px', fontWeight: 500, wordBreak: 'break-word' }}>
-          {value}
-        </Box>
-      </Box>
-    </Box>
-  );
-};
-
 interface BatchAttendanceOverviewProps {
+  centerId: string;
   batchId: string;
   reloadKey: number;
 }
 
 // Overview of the selected batch for the last 7 days ending yesterday, as on the SCP dashboard.
-const BatchAttendanceOverview: React.FC<BatchAttendanceOverviewProps> = ({ batchId, reloadKey }) => {
+const BatchAttendanceOverview: React.FC<BatchAttendanceOverviewProps> = ({ centerId, batchId, reloadKey }) => {
   const { t } = useTranslation();
   const theme = useTheme<any>();
+  const router = useRouter();
   const [centerPercent, setCenterPercent] = useState<string | null>(null);
   const [lowLearners, setLowLearners] = useState<string[]>([]);
 
-  const { fromDate, toDate } = useMemo(() => {
-    const yesterday = subDays(startOfDay(new Date()), 1);
-    return { fromDate: subDays(yesterday, 6), toDate: yesterday };
-  }, []);
-
-  const dateRange =
-    format(fromDate, 'MMMM') === format(toDate, 'MMMM')
-      ? `(${format(fromDate, 'd')}-${format(toDate, 'd')} ${format(toDate, 'MMMM')})`
-      : `(${format(fromDate, 'd MMMM')}-${format(toDate, 'd MMMM')})`;
+  const { fromDate, toDate } = useMemo(() => getAttendanceRange('LAST_7_DAYS'), []);
 
   useEffect(() => {
     if (!batchId) return;
@@ -79,26 +47,12 @@ const BatchAttendanceOverview: React.FC<BatchAttendanceOverviewProps> = ({ batch
     ])
       .then(([byDate, { userDetails }]) => {
         if (cancelled) return;
-        const perUser: Record<string, { present: number; absent: number }> = {};
-        Object.values(byDate).forEach((marks) =>
-          Object.entries(marks).forEach(([userId, mark]) => {
-            perUser[userId] ??= { present: 0, absent: 0 };
-            perUser[userId][mark === 'present' ? 'present' : 'absent'] += 1;
-          })
-        );
-        const counts = Object.values(perUser);
-        const present = counts.reduce((sum, c) => sum + c.present, 0);
-        const total = counts.reduce((sum, c) => sum + c.present + c.absent, 0);
-        setCenterPercent(total ? ((present / total) * 100).toFixed(2) : '');
-
-        const names: Record<string, string> = {};
-        userDetails.forEach((learner: any) => {
-          names[learner.userId] = getLearnerDisplayName(learner);
-        });
+        const perUser = countByUser(byDate);
+        setCenterPercent(getBatchPercent(perUser));
         setLowLearners(
-          Object.entries(perUser)
-            .filter(([userId, c]) => names[userId] && c.absent > 0 && (c.present / (c.present + c.absent)) * 100 < LOW_ATTENDANCE_LIMIT)
-            .map(([userId]) => names[userId])
+          userDetails
+            .filter((learner: any) => isLowAttendance(perUser[learner.userId]))
+            .map((learner: any) => getLearnerDisplayName(learner))
         );
       })
       .catch((error) => {
@@ -114,13 +68,34 @@ const BatchAttendanceOverview: React.FC<BatchAttendanceOverviewProps> = ({ batch
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', pt: '1rem' }}>
-      <Box>
-        <Typography sx={{ color: theme.palette.warning['300'], fontSize: '14px', fontWeight: 500 }}>
-          {t('DASHBOARD.OVERVIEW')}
-        </Typography>
-        <Typography sx={{ color: theme.palette.warning['400'], fontSize: '12px', fontWeight: 500 }}>
-          {t('DASHBOARD.LAST_SEVEN_DAYS_RANGE', { date_range: dateRange })}
-        </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+        <Box>
+          <Typography sx={{ color: theme.palette.warning['300'], fontSize: '14px', fontWeight: 500 }}>
+            {t('DASHBOARD.OVERVIEW')}
+          </Typography>
+          <Typography sx={{ color: theme.palette.warning['400'], fontSize: '12px', fontWeight: 500 }}>
+            {t('DASHBOARD.LAST_SEVEN_DAYS_RANGE', { date_range: formatLastSevenDays() })}
+          </Typography>
+        </Box>
+        <Box
+          role="link"
+          onClick={() =>
+            router.push({ pathname: '/trainer-attendance-overview', query: { centerId, batchId } })
+          }
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+            cursor: 'pointer',
+            color: theme.palette.secondary.main,
+            fontSize: '14px',
+            fontWeight: 500,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {t('DASHBOARD.MORE_DETAILS')}
+          <EastIcon fontSize="inherit" />
+        </Box>
       </Box>
       <Grid container spacing={2}>
         <Grid item xs={4}>

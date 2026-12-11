@@ -59,7 +59,7 @@ const Index = () => {
   // here directly (bookmark, back-button) instead of via the login redirect.
   useEffect(() => {
     if (YOUTHNET_USER_ROLE.INSTRUCTOR === getLoggedInUserRole()) {
-      router.replace('/l2-interested-queue');
+      router.replace('/trainer-dashboard');
     }
   }, []);
 

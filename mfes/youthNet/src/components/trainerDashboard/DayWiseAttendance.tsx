@@ -284,7 +284,7 @@ const DayWiseAttendance: React.FC = () => {
       </Box>
 
       {batchId && <Divider sx={{ borderBottomWidth: '0.1rem', mt: '1rem' }} />}
-      <BatchAttendanceOverview batchId={batchId} reloadKey={reloadKey} />
+      <BatchAttendanceOverview centerId={centerId} batchId={batchId} reloadKey={reloadKey} />
 
       <MarkBatchAttendanceModal
         open={markOpen}

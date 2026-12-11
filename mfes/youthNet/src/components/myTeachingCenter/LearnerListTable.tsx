@@ -4,12 +4,12 @@ import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { useTranslation } from 'next-i18next';
+import { useRouter } from 'next/router';
 import CommonDataTable from '@shared-lib-v2/lib/Table/CommonDataTable';
 import Loader from '@shared-lib-v2/DynamicForm/components/Loader';
 import { showToastMessage } from '@shared-lib-v2/DynamicForm/components/Toastify';
 import LearnerSearchBar from './LearnerSearchBar';
 import DropoutReasonModal from './DropoutReasonModal';
-import YouthDetailsModal from './YouthDetailsModal';
 import {
   getBatchLearners,
   getLearnerStatus,
@@ -54,6 +54,7 @@ const LearnerListTable: React.FC<LearnerListTableProps> = ({
   assessmentIds = [],
 }) => {
   const { t } = useTranslation();
+  const router = useRouter();
 
   const [currentPage, setCurrentPage] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
@@ -64,7 +65,6 @@ const LearnerListTable: React.FC<LearnerListTableProps> = ({
     null
   );
   const [unmarking, setUnmarking] = useState<string | number | null>(null);
-  const [viewRow, setViewRow] = useState<any>(null);
   const [assessments, setAssessments] = useState<BatchAssessment[]>([]);
   // userId -> (assessment do_id -> latest attempt), for the current page.
   const [assessmentResults, setAssessmentResults] = useState<
@@ -304,7 +304,12 @@ const LearnerListTable: React.FC<LearnerListTableProps> = ({
               <IconButton
                 size="small"
                 aria-label={t('MY_TEACHING_CENTER.VIEW')}
-                onClick={() => setViewRow(row)}
+                onClick={() =>
+                  router.push({
+                    pathname: `/youth-details/${row.userId}`,
+                    query: { batchId: batchCohortId },
+                  })
+                }
               >
                 <VisibilityOutlinedIcon fontSize="small" />
               </IconButton>
@@ -392,13 +397,6 @@ const LearnerListTable: React.FC<LearnerListTableProps> = ({
         onClose={() => setDropoutModalMembershipId(null)}
         cohortMembershipId={dropoutModalMembershipId}
         onMarked={refreshCurrentPage}
-      />
-
-      <YouthDetailsModal
-        open={viewRow !== null}
-        onClose={() => setViewRow(null)}
-        row={viewRow}
-        details={viewRow ? learnerDetails[viewRow.userId] : undefined}
       />
     </Box>
   );

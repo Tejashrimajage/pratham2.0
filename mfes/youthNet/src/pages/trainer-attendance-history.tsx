@@ -358,7 +358,18 @@ const TrainerAttendanceHistory: React.FC<TrainerAttendanceHistoryProps> = ({
                   borderBottom: `1px solid ${theme.palette.warning['A100']}`,
                 }}
               >
-                <Typography sx={{ fontSize: '14px', color: theme.palette.warning['300'], wordBreak: 'break-word' }}>
+                <Typography
+                  role="link"
+                  onClick={() =>
+                    router.push({ pathname: `/youth-details/${learner.userId}`, query: { batchId } })
+                  }
+                  sx={{
+                    fontSize: '14px',
+                    color: theme.palette.secondary.main,
+                    cursor: 'pointer',
+                    wordBreak: 'break-word',
+                  }}
+                >
                   {getLearnerDisplayName(learner)}
                 </Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
