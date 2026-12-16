@@ -18,17 +18,12 @@ import Header from '@learner/components/Header/Header';
 import Image from 'next/image';
 import welcomeGIF from '../../../public/images/welcome.gif';
 import { getUserId } from '@learner/utils/API/LoginService';
-import {
-  getUserDetails,
-  profileComplitionCheck,
-} from '@learner/utils/API/userService';
+import { getUserDetails } from '@learner/utils/API/userService';
 import { getAcademicYear } from '@learner/utils/API/AcademicYearService';
 import { telemetryFactory } from '@shared-lib-v2/DynamicForm/utils/telemetry';
 import { logEvent } from '@learner/utils/googleAnalytics';
-import SwitchAccountDialog from '@shared-lib-v2/SwitchAccount/SwitchAccount';
-import Loader from '@learner/components/Loader/Loader';
-import { useTranslation } from '@shared-lib';
-import { clearSecureRefreshToken, setSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
+import { setSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
+import { resetUserSession, setOrRemoveItem } from '@learner/utils/helper';
 
 interface SSOAuthParams {
   accessToken: string;
@@ -69,12 +64,10 @@ const checkmarkAnimation = keyframes`
 const SSOContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useTranslation();
   const [processing, setProcessing] = useState(true);
   const [success, setSuccess] = useState(false);
   const [hasAuthenticated, setHasAuthenticated] = useState(false); // Prevent duplicate calls
   const authenticationRef = useRef(false); // Additional safeguard with useRef
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     // Prevent duplicate authentication calls using both state and ref
@@ -84,6 +77,7 @@ const SSOContent = () => {
     }
 
     const handleSSOCallback = async () => {
+      let sessionWasReset = false;
       try {
         // Mark authentication as started to prevent duplicates
         setHasAuthenticated(true);
@@ -126,11 +120,11 @@ const SSOContent = () => {
 
         if (response?.data?.success || response?.data?.result) {
           setSuccess(true);
-          await handleSuccessfulLogin(
-            response?.data?.result,
-            { remember: false },
-            router
-          );
+          // A new user is signing in: drop everything the previous user on
+          // this browser left behind before writing the new session.
+          resetUserSession();
+          sessionWasReset = true;
+          await handleSuccessfulLogin(response?.data?.result, tenantId);
           showToastMessage('Authentication successful!', 'success');
 
           // Redirect after brief success display
@@ -149,6 +143,8 @@ const SSOContent = () => {
       } catch (error: any) {
         console.error('SSO authentication error:', error?.response?.data?.params?.errmsg);
         showToastMessage(error?.response?.data?.params?.errmsg || 'Authentication failed', 'error');
+        // Don't leave a half-written session behind.
+        if (sessionWasReset) resetUserSession();
         setHasAuthenticated(false);
         authenticationRef.current = false;
         setTimeout(() => {
@@ -167,228 +163,92 @@ const SSOContent = () => {
     handleSSOCallback();
   }, [searchParams.toString()]); // Use toString() to stabilize the dependency
 
-  const [switchDialogOpen, setSwitchDialogOpen] = useState(false);
-  const [userResponse, setUserResponse] = useState<any>(null);
-  const [tenantId, setTenantId] = useState<string>('');
-  const [tenantName, setTenantName] = useState<string>('');
-  const [roleId, setRoleId] = useState<string>('');
-  const [roleName, setRoleName] = useState<string>('');
+  // Writes the SSO user's whole session. Every tenant-specific key is written
+  // (or removed when missing) right here, before the caller redirects, so no
+  // value from a previous user on this browser can survive.
+  const handleSuccessfulLogin = async (response: any, ssoTenantId: string) => {
+    if (typeof window === 'undefined' || !window.localStorage) return;
 
-  const handleSuccessfulLogin = async (
-    response: any,
-    data: { remember: boolean },
-    router: any
-  ) => {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const token = response.access_token;
-      const refreshToken = response?.refresh_token;
-      // Only store refreshToken if it has a valid value
-      if (refreshToken) {
-        localStorage.setItem('refreshTokenForAndroid', refreshToken);
-        await setSecureRefreshToken(refreshToken);
-      } else {
-        // Clear refreshTokenForAndroid if no refresh token is provided
-        localStorage.removeItem('refreshTokenForAndroid');
-        clearSecureRefreshToken();
-      }
-      localStorage.setItem('token', token);
-
-      const userResponse = await getUserId();
-      console.log('userResponse', userResponse);
-      localStorage.setItem('userId', userResponse?.userId);
-      localStorage.setItem('tenantId', userResponse?.tenantData?.find(
-        (tenant: any) => tenant.tenantName === "Pragyanpath"
-       )?.tenantId);
-      localStorage.setItem('templtateId', userResponse?.tenantData?.find(
-        (tenant: any) => tenant.tenantName === "Pragyanpath"
-       )?.templateId);
-      localStorage.setItem('firstName', userResponse?.firstName);
-      localStorage.setItem('lastName', userResponse?.lastName);
-      setTimeout(async () => {
-        const res = await getUserDetails(userResponse?.userId, true);
-        console.log('response=========>', res?.result);
-        localStorage.setItem(FilterKey.GROUP_MEMBERSHIP, JSON.stringify(["NA"]));
-        localStorage.setItem(FilterKey.JOB_FAMILY, JSON.stringify(["NA"]));
-        localStorage.setItem(FilterKey.PSU, JSON.stringify(["NA"]));
-        
-        // Store custom fields in localStorage
-        if (res?.result?.userData?.customFields) {
-          res.result.userData.customFields.forEach((field: any) => {
-            const { label, selectedValues } = field;
-            // localStorage.setItem(
-            //   FilterKey[label as keyof typeof FilterKey],
-            //   JSON.stringify(selectedValues)
-            // );
-            if(label === 'EMP_GROUP') {
-              localStorage.setItem(FilterKey.GROUP_MEMBERSHIP, JSON.stringify(selectedValues));
-            }
-            
-            if(label === 'JOB_FAMILY') {
-              localStorage.setItem(FilterKey.JOB_FAMILY, JSON.stringify(selectedValues));
-            }
-           
-            if(label === 'PSU') {
-              localStorage.setItem(FilterKey.PSU, JSON.stringify(selectedValues));
-            }
-           
-  
-           // Map the label to the corresponding FilterKey and store in localStorage
-            // switch (label) {
-            //   case 'EMP_GROUP':
-            //     localStorage.setItem(FilterKey.GROUP_MEMBERSHIP, JSON.stringify(selectedValues));
-            //     break;
-            //   case 'JOB_FAMILY':
-            //     localStorage.setItem(FilterKey.JOB_FAMILY, JSON.stringify(selectedValues));
-            //     break;
-            //   case 'PSU':
-            //     localStorage.setItem(FilterKey.PSU, JSON.stringify(selectedValues));
-            //     break;
-            //   default:
-            //     // For any other custom fields, store them as is
-            //     {
-            //       console.log("helloooooo")
-            //       localStorage.setItem(FilterKey.GROUP_MEMBERSHIP, JSON.stringify(["NA"]));
-            //       localStorage.setItem(FilterKey.JOB_FAMILY, JSON.stringify(["NA"]));
-            //       localStorage.setItem(FilterKey.PSU, JSON.stringify(["NA"]));
-            //     }
-             
-            //     break;
-            // }
-          });
-        }
-        const uiConfig = userResponse?.tenantData?.find(
-          (tenant: any) => tenant.tenantName === "Pragyanpath"
-         )?.params?.uiConfig;
-        console.log('uiConfig', uiConfig);
-        const landingPage =
-          userResponse?.tenantData?.find(
-            (tenant: any) => tenant.tenantName === "Pragyanpath"
-           )?.params?.uiConfig?.landingPage;
-        localStorage.setItem('landingPage', landingPage);
-
-        localStorage.setItem('uiConfig', JSON.stringify(uiConfig || {}));
-
-        setUserResponse(userResponse);
-
-        setSwitchDialogOpen(true);
-      }, 1000);
+    const token = response?.access_token;
+    const refreshToken = response?.refresh_token;
+    localStorage.setItem('token', token);
+    if (refreshToken) {
+      localStorage.setItem('refreshTokenForAndroid', refreshToken);
+      await setSecureRefreshToken(refreshToken);
     }
-  };
 
-  const callBackSwitchDialog = async (
-    tenantId: string,
-    tenantName: string,
-    tenantType: string,
-    roleId: string,
-    roleName: string
-  ) => {
-    setSwitchDialogOpen(false);
-    setLoading(true);
-    // Set the state values
-    setTenantId(tenantId);
-    setTenantName(tenantName);
-    setRoleId(roleId);
-    setRoleName(roleName);
+    const userResponse = await getUserId();
 
-    // const userResponse = await getUserId();
+    // The tenant the SSO callback was issued for; fall back to Pragyanpath by name.
+    const tenant =
+      userResponse?.tenantData?.find(
+        (item: any) => item?.tenantId === ssoTenantId
+      ) ||
+      userResponse?.tenantData?.find(
+        (item: any) => item?.tenantName === TenantName.PRAGYANPATH
+      );
+    const learnerRole =
+      tenant?.roles?.find((role: any) => role?.roleName === 'Learner') ||
+      tenant?.roles?.[0];
+    const uiConfig = tenant?.params?.uiConfig;
 
-    if (userResponse) {
-      const token =
-        typeof window !== 'undefined' && window.localStorage
-          ? localStorage.getItem('token')
-          : '';
-      if (roleName === 'Learner') {
-        const tenantData = userResponse?.tenantData?.find(
-         (tenant: any) => tenant.tenantName === "Pragyanpath"
-        )?.find(
-          (tenant: any) => tenant.tenantId === tenantId
-        );
-        localStorage.setItem('userId', userResponse?.userId);
-        localStorage.setItem('roleId', roleId);
-        localStorage.setItem('templtateId', tenantData?.find(
-          (tenant: any) => tenant.tenantName === "Pragyanpath"
-         )?.templateId);
-        localStorage.setItem('userIdName', userResponse?.username);
-        localStorage.setItem('firstName', userResponse?.firstName || '');
-        localStorage.setItem('lastName', userResponse?.lastName || '');
-        const uiConfig = tenantData?.find(
-          (tenant: any) => tenant.tenantName === "Pragyanpath"
-         )?.params?.uiConfig;
+    setOrRemoveItem('userId', userResponse?.userId);
+    setOrRemoveItem('userIdName', userResponse?.username);
+    setOrRemoveItem('firstName', userResponse?.firstName);
+    setOrRemoveItem('lastName', userResponse?.lastName);
+    setOrRemoveItem('tenantId', tenant?.tenantId);
+    setOrRemoveItem('userProgram', tenant?.tenantName);
+    setOrRemoveItem('templtateId', tenant?.templateId);
+    setOrRemoveItem('roleId', learnerRole?.roleId);
+    setOrRemoveItem('channelId', tenant?.channelId);
+    setOrRemoveItem('collectionFramework', tenant?.collectionFramework);
+    setOrRemoveItem('landingPage', uiConfig?.landingPage);
+    localStorage.setItem('uiConfig', JSON.stringify(uiConfig || {}));
+    document.cookie = `token=${token}; path=/; secure; SameSite=Strict`;
 
-        localStorage.setItem('uiConfig', JSON.stringify(uiConfig || {}));
-
-        localStorage.setItem('tenantId', tenantId);
-        localStorage.setItem('userProgram', tenantName);
-        await profileComplitionCheck();
-        if (tenantName === TenantName.YOUTHNET) {
-          const academicYearResponse = await getAcademicYear();
-          if (academicYearResponse[0]?.id) {
-            localStorage.setItem('academicYearId', academicYearResponse[0]?.id);
-          }
+    // Content filters come from the user's profile; "NA" when a field is absent.
+    localStorage.setItem(FilterKey.GROUP_MEMBERSHIP, JSON.stringify(['NA']));
+    localStorage.setItem(FilterKey.JOB_FAMILY, JSON.stringify(['NA']));
+    localStorage.setItem(FilterKey.PSU, JSON.stringify(['NA']));
+    try {
+      const res = await getUserDetails(userResponse?.userId, true);
+      res?.result?.userData?.customFields?.forEach((field: any) => {
+        const { label, selectedValues } = field;
+        if (label === 'EMP_GROUP') {
+          localStorage.setItem(FilterKey.GROUP_MEMBERSHIP, JSON.stringify(selectedValues));
         }
-        const telemetryInteract = {
-          context: { env: 'sign-in', cdata: [] },
-          edata: {
-            id: 'sso-login-success',
-            type: 'CLICK',
-            pageid: 'sign-in',
-            uid: userResponse?.userId || 'Anonymous',
-          },
-        };
-        telemetryFactory.interact(telemetryInteract);
-
-        const channelId = tenantData?.find(
-          (tenant: any) => tenant.tenantName === "Pragyanpath"
-         )?.channelId;
-        localStorage.setItem('channelId', channelId);
-
-        const collectionFramework = tenantData?.find(
-          (tenant: any) => tenant.tenantName === "Pragyanpath"
-         )?.collectionFramework;
-        localStorage.setItem('collectionFramework', collectionFramework);
-
-        document.cookie = `token=${token}; path=/; secure; SameSite=Strict`;
-        const query = new URLSearchParams(window.location.search);
-        const redirectUrl = query.get('redirectUrl');
-        const activeLink = query.get('activeLink');
-        if (redirectUrl && redirectUrl.startsWith('/')) {
-          router.push(
-            `${redirectUrl}${activeLink ? `?activeLink=${activeLink}` : ''}`
-          );
+        if (label === 'JOB_FAMILY') {
+          localStorage.setItem(FilterKey.JOB_FAMILY, JSON.stringify(selectedValues));
         }
-        logEvent({
-          action: 'successfully-login-in-learner-app-sso',
-          category: 'SSO ERP',
-          label: 'Login Button Clicked',
-        });
-        // if (tenantName === TenantName.YOUTHNET) {
-        //   router.push('/content');
-        // } else if (tenantName === TenantName.CAMP_TO_CLUB) {
-        //   router.push('/courses-contents');
-        // } else if (tenantName === TenantName.PRAGYANPATH) {
-        //   router.push('/courses-contents');
-        // }
-        const landingPage = localStorage.getItem('landingPage') || '';
-
-        if (landingPage) {
-          router.push(landingPage);
-        } else {
-          router.push('/content');
+        if (label === 'PSU') {
+          localStorage.setItem(FilterKey.PSU, JSON.stringify(selectedValues));
         }
-      } else {
-        showToastMessage('Authentication failed - invalid user role', 'error');
-        const telemetryInteract = {
-          context: { env: 'sign-in', cdata: [] },
-          edata: {
-            id: 'login-failed',
-            type: 'CLICK',
-            pageid: 'sign-in',
-          },
-        };
-        telemetryFactory.interact(telemetryInteract);
+      });
+    } catch (error) {
+      console.error('SSO: failed to fetch user details for content filters', error);
+    }
+
+    if (tenant?.tenantName === TenantName.YOUTHNET) {
+      const academicYearResponse = await getAcademicYear();
+      if (academicYearResponse?.[0]?.id) {
+        localStorage.setItem('academicYearId', academicYearResponse[0].id);
       }
     }
-    setLoading(false);
+
+    telemetryFactory.interact({
+      context: { env: 'sign-in', cdata: [] },
+      edata: {
+        id: 'sso-login-success',
+        type: 'CLICK',
+        pageid: 'sign-in',
+        uid: userResponse?.userId || 'Anonymous',
+      },
+    });
+    logEvent({
+      action: 'successfully-login-in-learner-app-sso',
+      category: 'SSO ERP',
+      label: 'Login Button Clicked',
+    });
   };
 
   return (
@@ -548,15 +408,6 @@ const SSOContent = () => {
           </CardContent>
         </Card>
       </Container>
-      <SwitchAccountDialog
-        open={switchDialogOpen}
-        onClose={() => setSwitchDialogOpen(false)}
-        callbackFunction={callBackSwitchDialog}
-        authResponse={userResponse?.tenantData}
-      />
-      {loading && (
-        <Loader showBackdrop={true} loadingText={t('COMMON.LOADING')} />
-      )}
     </Box>
   );
 };
