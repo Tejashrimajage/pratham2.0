@@ -25,6 +25,7 @@ export const API_ENDPOINTS = {
   courseWiseLernerList: `${baseurl}/tracking/user_certificate/status/search`,
   academicYearsList: `${baseurl}/academicyears/list`,
   cohortSearch: `${baseurl}/cohort/search`,
+  attendanceList: `${baseurl}/account/attendance/list`,
   myCohortsRead: (userId: string) => `${baseurl}/user/read/${userId}`,
   enrollUserTenant: `${baseurl}/user-tenant`,
   myCohorts: (userId: string | string[], children?: boolean, customField?: boolean) => `${baseurl}/cohort/mycohorts/${userId}?children=${children}&customField=${customField}`,

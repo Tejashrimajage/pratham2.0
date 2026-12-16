@@ -14,14 +14,8 @@ export const isAttendanceOpen = (date: Date): boolean => {
   return day <= today && day >= subDays(today, ATTENDANCE_OPEN_DAYS);
 };
 
-// Reset is allowed for a longer window than marking, same as SCP (15 days).
-export const ATTENDANCE_RESET_DAYS = 15;
-
-export const isAttendanceResetOpen = (date: Date): boolean => {
-  const day = startOfDay(date);
-  const today = startOfDay(new Date());
-  return day <= today && day >= subDays(today, ATTENDANCE_RESET_DAYS);
-};
+// Reset uses the same 7-day window as marking (SCP allows 15).
+export const isAttendanceResetOpen = isAttendanceOpen;
 
 export const toAttendanceDate = (date: Date) => format(date, 'yyyy-MM-dd');
 

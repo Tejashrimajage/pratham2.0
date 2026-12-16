@@ -192,6 +192,20 @@
     "CONFIRM_SELECTION": "Confirm Selection"
   },
   "LEARNER_APP": {
+    "ATTENDANCE": {
+      "OVERALL_ATTENDANCE": "Overall attendance",
+      "SEE_MY_FULL_ATTENDANCE": "See My Full Attendance",
+      "MESSAGE_LOW": "Every class counts! Let’s work together, boost your attendance and reach your goals",
+      "MESSAGE_AVERAGE": "More regular attendance will help you achieve your educational dreams. Hop along!",
+      "MESSAGE_GOOD": "You are getting closer to perfect attendance! Keep attending regularly!",
+      "MESSAGE_EXCELLENT": "Excellent progress! You’re well on your way to achieving your goals. Keep it up!",
+      "MY_ATTENDANCE": "My Attendance",
+      "PRESENT": "Present",
+      "ABSENT": "Absent",
+      "NOT_MARKED": "Not marked",
+      "DAYS_PRESENT": "Days present",
+      "DAYS_ABSENT": "Days absent"
+    },
     "COMPLETE_PROFILE_BANNER": {
       "MESSAGE": "Complete your profile so we can guide you better on your learning journey",
       "BUTTON": "Complete Profile"

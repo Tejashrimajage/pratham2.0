@@ -7,8 +7,10 @@ import { useTranslation } from '@shared-lib';
 import {
   AssessmentCategoryList,
   L2CourseList,
+  OverallAttendanceCard,
   VtAssessmentShell,
 } from '@learner/components/VtAssessment';
+import { useLearnerBatchAttendance } from '@learner/utils/hooks/useLearnerBatchAttendance';
 import type { VtBatch } from '@learner/utils/helpers/vtBatchHelper';
 
 // Tab order is also the URL contract (?tab=courses|assessment), so the learner
@@ -22,17 +24,30 @@ const L2CoursesPage: React.FC = () => {
   return (
     <VtAssessmentShell title={t('LEARNER_APP.VT_ASSESSMENT.L2_COURSES')}>
       {({ batch, assessmentIds, batchEnded }) => (
-        <Suspense
-          fallback={<Skeleton variant="rounded" height={320} sx={{ borderRadius: '8px' }} />}
-        >
-          <L2CoursesTabs
-            batch={batch}
-            assessmentIds={assessmentIds}
-            batchEnded={batchEnded}
-          />
-        </Suspense>
+        <>
+          <BatchAttendanceSummary batch={batch} />
+          <Suspense
+            fallback={<Skeleton variant="rounded" height={320} sx={{ borderRadius: '8px' }} />}
+          >
+            <L2CoursesTabs
+              batch={batch}
+              assessmentIds={assessmentIds}
+              batchEnded={batchEnded}
+            />
+          </Suspense>
+        </>
       )}
     </VtAssessmentShell>
+  );
+};
+
+// Overall attendance for the whole batch, shown above the tabs.
+const BatchAttendanceSummary: React.FC<{ batch: VtBatch | null }> = ({ batch }) => {
+  const { percent, loading } = useLearnerBatchAttendance(batch);
+  return (
+    <Box sx={{ mb: 3 }}>
+      <OverallAttendanceCard percent={percent} loading={loading} />
+    </Box>
   );
 };
 

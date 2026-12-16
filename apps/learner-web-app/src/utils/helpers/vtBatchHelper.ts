@@ -259,6 +259,16 @@ export const extractBatchEndDate = (
     : null;
 };
 
+/** The batch's START_DATE custom field as `YYYY-MM-DD`, or null when unset. */
+export const extractBatchStartDate = (
+  batch: VtBatch | null | undefined
+): string | null => {
+  const [value] = extractCustomFieldValues(batch, 'START_DATE');
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)
+    ? value.slice(0, 10)
+    : null;
+};
+
 const getTodayKey = (): string => {
   const now = new Date();
   const month = `${now.getMonth() + 1}`.padStart(2, '0');

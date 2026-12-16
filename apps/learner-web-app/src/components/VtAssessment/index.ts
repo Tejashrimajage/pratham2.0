@@ -7,3 +7,4 @@ export { default as OfflineTestCard } from './OfflineTestCard';
 export { default as TestCompletedModal } from './TestCompletedModal';
 export { default as AssessmentStatusLine, VtStatusIcon } from './AssessmentStatusLine';
 export { getAssessmentTypeLabelKey } from './typeLabels';
+export { default as OverallAttendanceCard } from './OverallAttendanceCard';
