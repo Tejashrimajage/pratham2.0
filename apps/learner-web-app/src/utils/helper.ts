@@ -3,6 +3,7 @@ import {
   extractVisibilityRules,
   getHiddenFields,
 } from '@shared-lib-v2/DynamicForm/utils/conditionalVisibility';
+import { clearSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
 
 export enum Storage {
   USER_DATA = 'userData',
@@ -352,38 +353,69 @@ export const maskMobileNumber = (mobile: string) => {
     return first + masked + last;
   }
 };
-export const preserveLocalStorage = () => {
-  const keysToKeep = [
-    'preferredLanguage',
-    'mui-mode',
-    'mui-color-scheme-dark',
-    'mui-color-scheme-light',
-    'hasSeenTutorial',
-    'lang',
-    'uiConfig',
-    'userProgram',
-    'userProgramTenantId',
-    // Kept so logout can send NavaPatham learners back to /navapatham
-    'isForNavaPatham'
-  ];
+// Device / UI preferences that belong to the browser, not to a user, so they
+// survive a session reset.
+const DEVICE_PREFERENCE_KEYS = [
+  'preferredLanguage',
+  'mui-mode',
+  'mui-color-scheme-dark',
+  'mui-color-scheme-light',
+  'hasSeenTutorial',
+  'lang',
+  'did',
+  'isAndroidApp',
+  // Kept so logout and registration can send NavaPatham learners back to /navapatham
+  'isForNavaPatham',
+];
 
-  const valuesToKeep: { [key: string]: any } = {};
+// Program context a visitor picks before logging in (program cards, /pragyanpath).
+// The login screen reads it to show that program's SSO options.
+export const PRE_LOGIN_PROGRAM_KEYS = [
+  'uiConfig',
+  'userProgram',
+  'userProgramTenantId',
+];
 
-  keysToKeep.forEach((key: string) => {
+/**
+ * Wipe every trace of the previous user's session before a new one starts
+ * (or on logout): localStorage except device preferences, the encrypted
+ * refresh token and the token cookie. Without this, a user who logs in on a
+ * browser where someone else never logged out inherits their channelId,
+ * collectionFramework, roleId and so on.
+ *
+ * @param carryOverKeys extra keys to keep, e.g. PRE_LOGIN_PROGRAM_KEYS on the login page
+ */
+export const resetUserSession = (carryOverKeys: string[] = []) => {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+
+  const keysToKeep = [...DEVICE_PREFERENCE_KEYS, ...carryOverKeys];
+  const valuesToKeep: Record<string, string> = {};
+  keysToKeep.forEach((key) => {
     const value = localStorage.getItem(key);
-    if (value !== null) {
-      valuesToKeep[key] = value;
-    }
+    if (value !== null) valuesToKeep[key] = value;
   });
 
   localStorage.clear();
 
-  keysToKeep.forEach((key: string) => {
-    if (valuesToKeep[key] !== undefined) {
-      localStorage.setItem(key, valuesToKeep[key]);
-    }
+  Object.entries(valuesToKeep).forEach(([key, value]) => {
+    localStorage.setItem(key, value);
   });
+
+  // localStorage.clear() already drops the secure_rt ciphertext; this also
+  // drops the legacy plain-text key, so the intent is explicit.
+  clearSecureRefreshToken();
+  document.cookie = 'token=; path=/; max-age=0; secure; SameSite=Strict';
 };
+
+/** Write a value, or remove the key when the value is missing, so a previous user's value never stays behind. */
+export const setOrRemoveItem = (key: string, value: unknown) => {
+  if (value === undefined || value === null || value === '') {
+    localStorage.removeItem(key);
+  } else {
+    localStorage.setItem(key, String(value));
+  }
+};
+
 export const isUnderEighteen = (dobString: any): boolean => {
   if (!dobString) return false;
 
