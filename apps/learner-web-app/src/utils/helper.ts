@@ -3,6 +3,8 @@ import {
   extractVisibilityRules,
   getHiddenFields,
 } from '@shared-lib-v2/DynamicForm/utils/conditionalVisibility';
+import { clearSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
+import { FilterKey } from '@learner/utils/app.constant';
 
 export enum Storage {
   USER_DATA = 'userData',
@@ -352,6 +354,67 @@ export const maskMobileNumber = (mobile: string) => {
     return first + masked + last;
   }
 };
+// localStorage keys that belong to a logged-in user's session. Enrolment and
+// registration keys (enrollTenantId, onboardTenantId, formData, ...), language,
+// theme, device and accessibility keys are deliberately NOT listed, so the flows
+// that depend on them keep working.
+const USER_SESSION_KEYS = [
+  // Auth and identity
+  'token',
+  'refreshToken',
+  'refreshTokenForAndroid',
+  'userId',
+  'userIdName',
+  'firstName',
+  'lastName',
+  'name',
+  'usermobile',
+  'userfullname',
+  // Tenant, role and program
+  'tenantId',
+  'tenantName',
+  'roleId',
+  'roleName',
+  'templtateId',
+  'channelId',
+  'collectionFramework',
+  'userProgram',
+  'userProgramTenantId',
+  'uiConfig',
+  'landingPage',
+  // Academic year and registration test
+  'academicYearId',
+  'cohortAssignedToAnyAcademicYearId',
+  'registerationTestGiven',
+  'registerationTestQuestionSetIdentifier',
+  // Profile values
+  'isVolunteer',
+  'preferred_language',
+  'stateId',
+  'stateName',
+  'mfe_state',
+  'mfe_district',
+  'mfe_block',
+  'mfe_villageId',
+  // Content filters
+  FilterKey.GROUP_MEMBERSHIP,
+  FilterKey.JOB_FAMILY,
+  FilterKey.PSU,
+  'learnerCourseFilters',
+];
+
+/**
+ * Removes only the previous user's session values, so a user who opens the app
+ * on a browser where someone else never logged out does not inherit their
+ * channelId, collectionFramework, tenant, role and so on.
+ */
+export const clearUserSessionStorage = () => {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  USER_SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
+  clearSecureRefreshToken();
+  document.cookie = 'token=; path=/; max-age=0; secure; SameSite=Strict';
+};
+
 export const preserveLocalStorage = () => {
   const keysToKeep = [
     'preferredLanguage',
