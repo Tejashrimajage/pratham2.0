@@ -15,6 +15,7 @@ import { useTranslation } from '@shared-lib';
 import EnrolModal from '@learner/components/EnrolModal/EnrolModal';
 import LanguageSelectionPopup from '@learner/components/LanguageSelectionPopup/LanguageSelectionPopup';
 import DOMPurify from 'dompurify';
+import { clearUserSessionStorage } from '@learner/utils/helper';
 
 interface Program {
   tenantId: string;
@@ -95,6 +96,9 @@ export default function ProgramDetailPage() {
 
       if (ssoOption) {
         if (typeof window !== 'undefined' && window.localStorage) {
+          // A new SSO login is starting: drop any session a previous user left
+          // behind, so their channelId / framework / tenant do not carry over.
+          clearUserSessionStorage();
           localStorage.setItem('landingPage', program?.params?.uiConfig?.landingPage);
           localStorage.setItem('userProgram', program?.name);
           const uiConfig = program?.params?.uiConfig || {};

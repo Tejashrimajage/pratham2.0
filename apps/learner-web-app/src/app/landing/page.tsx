@@ -13,6 +13,7 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import RoleCard, { ROLE_CARD_THEMES } from '@learner/components/RoleCard/RoleCard';
 import ProgramCard from '@learner/components/ProgramCard/ProgramCard';
 import LanguageSelectionPopup from '@learner/components/LanguageSelectionPopup/LanguageSelectionPopup';
+import { clearUserSessionStorage } from '@learner/utils/helper';
 
 interface Program {
   ordering: number;
@@ -72,6 +73,11 @@ export default function LandingPage() {
 
     fetchPrograms();
   if (typeof window !== 'undefined' && window.localStorage) {
+    // Opening "/" starts a fresh visit: drop any session a previous user left
+    // behind without logging out. Only on "/", not on /landing.
+    if (window.location.pathname === '/') {
+      clearUserSessionStorage();
+    }
     localStorage.removeItem('isForNavaPatham');
     // Landing here starts a fresh registration, so drop any half-filled
     // form data left behind by an abandoned attempt.
