@@ -59,11 +59,6 @@ import SwitchAccountDialog from '@shared-lib-v2/SwitchAccount/SwitchAccount';
 import { getInterestedToJoinFieldId } from '@shared-lib-v2/utils/helper';
 import { TenantName } from '@learner/utils/app.constant';
 import { setSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
-import {
-  PRE_LOGIN_PROGRAM_KEYS,
-  resetUserSession,
-  setOrRemoveItem,
-} from '@learner/utils/helper';
 
 type UserAccount = {
   name: string;
@@ -830,9 +825,6 @@ const RegisterationFlow = () => {
         const response = await login({ username, password });
         if (response?.result?.access_token) {
           if (typeof window !== 'undefined' && window.localStorage) {
-            // Another user may still be signed in on this browser: drop their
-            // session first. Keep the program picked for this registration.
-            resetUserSession([...PRE_LOGIN_PROGRAM_KEYS, 'landingPage']);
             const token = response.result.access_token;
             const refreshToken = response?.result?.refresh_token;
             // Only store refreshToken if it has a valid value
@@ -896,12 +888,18 @@ const RegisterationFlow = () => {
           const uiConfig = selectedTenant?.params?.uiConfig;
           localStorage.setItem('uiConfig', JSON.stringify(uiConfig || {}));
 
-          if (uiConfig?.landingPage) {
-            localStorage.setItem('landingPage', uiConfig.landingPage);
+          if (selectedTenant?.templateId) {
+            localStorage.setItem('templtateId', selectedTenant?.templateId);
           }
-          setOrRemoveItem('templtateId', selectedTenant?.templateId);
-          setOrRemoveItem('channelId', selectedTenant?.channelId);
-          setOrRemoveItem('collectionFramework', selectedTenant?.collectionFramework);
+          if (selectedTenant?.channelId) {
+            localStorage.setItem('channelId', selectedTenant?.channelId);
+          }
+          if (selectedTenant?.collectionFramework) {
+            localStorage.setItem(
+              'collectionFramework',
+              selectedTenant?.collectionFramework
+            );
+          }
 
           document.cookie = `token=${token}; path=/; secure; SameSite=Strict`;
           router.push('/programs');
