@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Box,
   Typography,
@@ -17,23 +17,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslation } from '@shared-lib';
 import SpeakableText from '@shared-lib-v2/lib/textToSpeech/SpeakableText';
-import { getTenantInfo } from '@learner/utils/API/ProgramService';
 
 const FOOTER_STRIP_HEIGHT = 48;
 
 const PRIVACY_GUIDELINES_URL = 'https://www.pratham.org/privacy-guidelines/';
 const COOKIE_GUIDELINES_URL = 'https://www.pratham.org/cookie-guidelines/';
-
-interface SsoProgram {
-  name: string;
-  tenantId: string;
-  params?: {
-    uiConfig?: {
-      sso?: Array<{ url?: string; enable_domain?: string[] }>;
-      landingPage?: string;
-    };
-  };
-}
 
 interface FooterLink {
   label: string;
@@ -45,67 +33,10 @@ interface FooterLink {
 export const Footer: React.FC = () => {
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
-  const [ssoPrograms, setSsoPrograms] = useState<SsoProgram[]>([]);
-  const [pragyanpathUrl, setPragyanpathUrl] = useState<string | undefined>(undefined);
 
   const copyrightYear = new Date().getFullYear();
 
-  useEffect(() => {
-    const fetchSsoPrograms = async () => {
-      try {
-        const res = await getTenantInfo();
-        const programsData = res?.result || [];
-        const ssoProgramsData = programsData.filter(
-          (program: SsoProgram) => program?.params?.uiConfig?.sso?.length
-        );
-        setSsoPrograms(ssoProgramsData);
-
-        const currentDomain =
-          typeof window !== 'undefined' ? window.location.origin : '';
-        const pragyanpathProgram = programsData.find((p: SsoProgram) =>
-          p.name.toLowerCase().includes('pragyanpath')
-        );
-        if (pragyanpathProgram?.params?.uiConfig?.sso?.length) {
-          const ssoOption = pragyanpathProgram.params.uiConfig.sso.find(
-            (opt: { url?: string; enable_domain?: string[] }) =>
-              opt?.enable_domain?.includes(currentDomain)
-          );
-          if (ssoOption?.url) {
-            const callbackUrl = `${currentDomain}/sso?env=newton&tenantid=${pragyanpathProgram.tenantId}`;
-            setPragyanpathUrl(`${ssoOption.url}?callbackurl=${callbackUrl}`);
-          }
-        }
-      } catch (error) {
-        console.error('Failed to fetch SSO programs for footer:', error);
-      }
-    };
-
-    fetchSsoPrograms();
-  }, []);
-
   const toggleFooter = () => setIsExpanded((prev) => !prev);
-
-  const handlePragyanpath = () => {
-    const program = ssoPrograms.find((p) =>
-      p.name.toLowerCase().includes('pragyanpath')
-    );
-
-    if (!program?.params?.uiConfig) {
-      return;
-    }
-
-    if (typeof window !== 'undefined' && window.localStorage) {
-      localStorage.setItem(
-        'landingPage',
-        program.params.uiConfig.landingPage || ''
-      );
-      localStorage.setItem('userProgram', program.name);
-      localStorage.setItem(
-        'uiConfig',
-        JSON.stringify(program.params.uiConfig || {})
-      );
-    }
-  };
 
   const usefulLinks: FooterLink[] = [
     {
@@ -118,9 +49,10 @@ export const Footer: React.FC = () => {
     },
     {
       label: t('LEARNER_APP.FOOTER.PRAGYANPATH'),
-      href: pragyanpathUrl,
+      // Go through /pragyanpath, which clears the previous user's session
+      // before starting the Pragyanpath SSO login.
+      href: '/pragyanpath',
       target: '_blank',
-      onClick: handlePragyanpath,
     },
   ];
 
