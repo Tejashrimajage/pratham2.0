@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'topCardsAccordionOpen';
 
-// Not included in resetUserSession()'s keep-list (src/utils/helper.ts), so
+// Not included in preserveLocalStorage()'s keep-list (src/utils/helper.ts), so
 // logout's localStorage.clear() wipes this key — the next login naturally
 // starts fresh (defaultOpen) without any explicit reset wiring.
 const listeners = new Set<() => void>();

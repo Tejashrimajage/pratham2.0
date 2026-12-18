@@ -12,11 +12,7 @@ import { showToastMessage } from '@learner/components/ToastComponent/Toastify';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from '@shared-lib';
 import { getAcademicYear } from '@learner/utils/API/AcademicYearService';
-import {
-  PRE_LOGIN_PROGRAM_KEYS,
-  resetUserSession,
-  setOrRemoveItem,
-} from '@learner/utils/helper';
+import { preserveLocalStorage } from '@learner/utils/helper';
 import Loader from '@learner/components/Loader/Loader';
 import { getDeviceId } from '@shared-lib-v2/DynamicForm/utils/helper';
 import {
@@ -419,8 +415,8 @@ const LoginPageContent = () => {
           localStorage.setItem('templtateId', enrolledTenant?.templateId || '');
           localStorage.setItem('landingPage', landingPage || '/home');
           localStorage.setItem('uiConfig', JSON.stringify(uiConfig || {}));
-          setOrRemoveItem('channelId', enrolledTenant?.channelId);
-          setOrRemoveItem('collectionFramework', enrolledTenant?.collectionFramework);
+          if (enrolledTenant?.channelId) localStorage.setItem('channelId', enrolledTenant.channelId);
+          if (enrolledTenant?.collectionFramework) localStorage.setItem('collectionFramework', enrolledTenant.collectionFramework);
           document.cookie = `token=${token}; path=/; secure; SameSite=Strict`;
           await profileComplitionCheck();
 
@@ -695,8 +691,11 @@ const LoginPageContent = () => {
         };
         telemetryFactory.interact(telemetryInteract);
 
-        setOrRemoveItem('channelId', tenantData?.channelId);
-        setOrRemoveItem('collectionFramework', tenantData?.collectionFramework);
+        const channelId = tenantData?.channelId;
+        localStorage.setItem('channelId', channelId);
+
+        const collectionFramework = tenantData?.collectionFramework;
+        localStorage.setItem('collectionFramework', collectionFramework);
 
         document.cookie = `token=${token}; path=/; secure; SameSite=Strict`;
         const query = new URLSearchParams(window.location.search);
@@ -788,9 +787,8 @@ const LoginPageContent = () => {
       try {
         const isAndroid = localStorage.getItem('isAndroidApp') === 'yes';
         setIsAndroidApp(isAndroid);
-        // Drop any session left behind by a user who never logged out, but keep
-        // the program the visitor just picked so the login screen shows its options.
-        resetUserSession(PRE_LOGIN_PROGRAM_KEYS);
+        // localStorage.clear();()
+        preserveLocalStorage();
 
         const access_token = localStorage.getItem('token');
         const refresh_token = await getSecureRefreshToken();
