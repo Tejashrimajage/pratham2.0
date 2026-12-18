@@ -465,7 +465,7 @@ const StaticFilterFields: React.FC<StaticFilterFieldsProps> = ({ onFiltersChange
                         }
                       }}
                     >
-                      {showMore ? t('SHOW_LESS') : t('SHOW_MORE')}
+                      {showMore ? t('COMMON.SHOW_LESS') : t('COMMON.SHOW_MORE')}
                     </Button>
                   </Box>
                 )}
