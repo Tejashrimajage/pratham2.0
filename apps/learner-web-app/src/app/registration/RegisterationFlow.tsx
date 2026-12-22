@@ -152,6 +152,8 @@ const RegisterationFlow = () => {
   );
   const LearnerForm = isPathwaysProgram ? DynamicFormV3 : DynamicForm;
   const [tenantUiConfig, setTenantUiConfig] = useState<any>(null);
+  // Program templateId from tenant list; /user/auth lacks it right after signup
+  const [tenantTemplateId, setTenantTemplateId] = useState('');
 
   const [switchDialogOpen, setSwitchDialogOpen] = useState(false);
   const [userResponse, setUserResponse] = useState<any>(null);
@@ -168,6 +170,7 @@ const RegisterationFlow = () => {
     );
     setTenantName(tenant.name);
     setTenantUiConfig(tenant?.params?.uiConfig || null);
+    setTenantTemplateId(tenant?.templateId || '');
     return tenantData?.some((item: any) => item.tenantId === tenantIdToCheck);
   }
   useEffect(() => {
@@ -923,8 +926,13 @@ const RegisterationFlow = () => {
           const uiConfig = selectedTenant?.params?.uiConfig;
           localStorage.setItem('uiConfig', JSON.stringify(uiConfig || {}));
 
-          if (selectedTenant?.templateId) {
-            localStorage.setItem('templtateId', selectedTenant?.templateId);
+          const templateId =
+            selectedTenant?.templateId ||
+            (selectedTenantId === fetchedTenantId ? tenantTemplateId : '');
+          if (templateId) {
+            localStorage.setItem('templtateId', templateId);
+          } else {
+            localStorage.removeItem('templtateId');
           }
           if (selectedTenant?.channelId) {
             localStorage.setItem('channelId', selectedTenant?.channelId);

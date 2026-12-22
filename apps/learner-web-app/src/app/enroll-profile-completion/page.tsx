@@ -59,14 +59,22 @@ const EnrollProfileCompletionInner = () => {
       localStorage.setItem('firstName', userResponse?.result?.userData?.firstName || '');
       localStorage.setItem('lastName', userResponse?.result?.userData?.lastName || '');
 
-      if (program.params?.templateId) {
-        localStorage.setItem('templtateId', program.params.templateId);
+      const templateId = program.templateId || program.params?.templateId;
+      if (templateId) {
+        localStorage.setItem('templtateId', templateId);
+      } else {
+        localStorage.removeItem('templtateId');
       }
-      if (program.params?.channelId) {
-        localStorage.setItem('channelId', program.params.channelId);
+      const channelId = program.channelId || program.params?.channelId;
+      if (channelId) {
+        localStorage.setItem('channelId', channelId);
+      } else {
+        localStorage.removeItem('channelId');
       }
-      if (program.params?.collectionFramework) {
-        localStorage.setItem('collectionFramework', program.params.collectionFramework);
+      const collectionFramework =
+        program.collectionFramework || program.params?.collectionFramework;
+      if (collectionFramework) {
+        localStorage.setItem('collectionFramework', collectionFramework);
       } else {
         // The enrolled-program payload doesn't carry collectionFramework, so
         // clear any value left over from a previously active program instead
