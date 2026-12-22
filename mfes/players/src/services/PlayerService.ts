@@ -10,7 +10,8 @@ export const fetchContent = async (identifier: any) => {
     const LICENSE_DETAILS = URL_CONFIG.PARAMS.LICENSE_DETAILS;
     const MODE = 'edit';
     const response = await axios.get(
-      `${API_URL}?fields=${FIELDS}&mode=${MODE}&licenseDetails=${LICENSE_DETAILS}`
+      // `${API_URL}?fields=${FIELDS}&mode=${MODE}&licenseDetails=${LICENSE_DETAILS}`
+      `${API_URL}?fields=${FIELDS}&licenseDetails=${LICENSE_DETAILS}`
     );
 
     return response?.data?.result?.content;
