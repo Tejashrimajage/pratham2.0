@@ -42,7 +42,8 @@ export const fetchContent = async (identifier: any) => {
     const LICENSE_DETAILS = 'name,description,url';
     const MODE = 'edit';
     const response = await get(
-      `${API_URL}?fields=${FIELDS}&mode=${MODE}&licenseDetails=${LICENSE_DETAILS}`
+      //`${API_URL}?fields=${FIELDS}&mode=${MODE}&licenseDetails=${LICENSE_DETAILS}`
+      `${API_URL}?fields=${FIELDS}&licenseDetails=${LICENSE_DETAILS}`
     );
 
     return response?.data?.result?.content;
