@@ -45,7 +45,8 @@ export const buildTaxonomy = (frameworkReadBody: any): DynamicTaxonomy => {
   const framework = frameworkReadBody?.result?.framework;
   const categories: any[] = framework?.categories;
   if (!Array.isArray(categories) || categories.length === 0) {
-    throw new Error(`Framework read returned no categories${framework?.identifier ? ` for ${framework.identifier}` : ''}`);
+    const forFramework = framework?.identifier ? ` for ${framework.identifier}` : '';
+    throw new Error(`Framework read returned no categories${forFramework}`);
   }
 
   const terms: Record<string, TaxonomyTerm[]> = {};
@@ -58,7 +59,11 @@ export const buildTaxonomy = (frameworkReadBody: any): DynamicTaxonomy => {
           const associations: Record<string, string[]> = {};
           (t.associations || [])
             .filter((a: any) => isLive(a?.status) && a?.category && a?.identifier)
-            .forEach((a: any) => { (associations[a.category] ||= []).push(a.identifier); });
+            .forEach((a: any) => {
+              const ids = associations[a.category] ?? [];
+              ids.push(a.identifier);
+              associations[a.category] = ids;
+            });
           return {
             identifier: t.identifier,
             code: t.code,

@@ -39,7 +39,7 @@ export const resolveRowTaxonomy = (row: Row, obj: DynamicObjectProfile) => {
   return resolveSelection(obj.taxonomy, taxonomyFields, values);
 };
 
-const sendsArray = (f: DynamicFormField) => f.multi || /Ids$/.test(f.code);
+const sendsArray = (f: DynamicFormField) => f.multi || f.code.endsWith('Ids');
 
 /** Form-field values for the create API, keyed by form field code */
 export const buildDynamicFields = (row: Row, obj: DynamicObjectProfile): Record<string, string | string[]> => {

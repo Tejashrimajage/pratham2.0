@@ -35,10 +35,11 @@ type Sheet = 'QuestionSets' | 'Courses';
 const err = (sheet: ValidationError['sheet'], row: number, column: string, message: string, tempId?: string): ValidationError =>
   ({ sheet, row, column, message, tempId, severity: 'error' });
 
-const listForMessage = (values: string[]) =>
-  values.length === 0
-    ? 'none'
-    : values.slice(0, MAX_LISTED).join(', ') + (values.length > MAX_LISTED ? ` … (${values.length} total)` : '');
+const listForMessage = (values: string[]) => {
+  if (values.length === 0) return 'none';
+  const more = values.length > MAX_LISTED ? ` … (${values.length} total)` : '';
+  return values.slice(0, MAX_LISTED).join(', ') + more;
+};
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -122,8 +123,9 @@ export const validateDynamicImport = (data: ParsedImportData, errors: Validation
   // ── Profile must be available ────────────────────────────────
   const profile = data.dynamicProfile;
   if (!profile) {
+    const reason = data.dynamicProfileError ? ` (${data.dynamicProfileError})` : '';
     errors.push(err('General', 0, '-',
-      `Could not load your program's forms and taxonomy, so QuestionSets and Courses cannot be checked. Go back to Upload and try again.${data.dynamicProfileError ? ` (${data.dynamicProfileError})` : ''}`));
+      `Could not load your program's forms and taxonomy, so QuestionSets and Courses cannot be checked. Go back to Upload and try again.${reason}`));
     return;
   }
 

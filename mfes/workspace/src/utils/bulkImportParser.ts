@@ -67,7 +67,12 @@ const readDynamicTemplateMeta = (workbook: XLSX.WorkBook): DynamicTemplateMeta |
   const columns: DynamicTemplateMeta['columns'] = {};
   rows
     .filter((r) => cell(r, 0) === 'column' && cell(r, 2) && cell(r, 3))
-    .forEach((r) => { (columns[cell(r, 1)] ||= {})[cell(r, 2)] = cell(r, 3); });
+    .forEach((r) => {
+      const sheet = cell(r, 1);
+      const sheetColumns = columns[sheet] ?? {};
+      sheetColumns[cell(r, 2)] = cell(r, 3);
+      columns[sheet] = sheetColumns;
+    });
   return { framework, columns };
 };
 

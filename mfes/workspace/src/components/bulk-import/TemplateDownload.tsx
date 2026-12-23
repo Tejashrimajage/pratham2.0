@@ -98,9 +98,8 @@ const TemplateDownload: React.FC<Props> = ({ onProceed }) => {
 
   // Template API lives in the host admin app (same domain, no basePath prefix).
   // The `t` timestamp param busts the browser's download cache on every visit.
-  const fwLabel = isDynamic
-    ? templateFileLabel(query.channel)
-    : framework === 'scp-framework' ? 'SCP' : 'POS';
+  const staticLabel = framework === 'scp-framework' ? 'SCP' : 'POS';
+  const fwLabel = isDynamic ? templateFileLabel(query.channel) : staticLabel;
   const ts = Date.now();
   const urlFor = (type: string) =>
     `/api/bulk-import/template?${new URLSearchParams({ ...query, type, t: String(ts) })}`;

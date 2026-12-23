@@ -150,13 +150,13 @@ const buildObjectProfile = (definition: any, framework: string, taxonomy: Dynami
 
     const label = String(f.label || code).trim();
     const multi = MULTI_INPUTS.has(f.inputType);
-    const category = f.sourceCategory && taxonomy.terms[f.sourceCategory]
-      ? f.sourceCategory
-      : taxonomy.terms[code] ? code : '';
+    let category = '';
+    if (f.sourceCategory && taxonomy.terms[f.sourceCategory]) category = f.sourceCategory;
+    else if (taxonomy.terms[code]) category = code;
 
     if (category) {
       fields.push({ code, label, header: '', required, multi, kind: 'taxonomy', category,
-        sendIdentifier: f.output === 'identifier', constrainedBy: [], ...{ _depends: f.depends } } as any);
+        sendIdentifier: f.output === 'identifier', constrainedBy: [], _depends: f.depends } as any);
       return;
     }
     const options = (Array.isArray(f.range) ? f.range : []).map(toOption).filter(Boolean) as FieldOption[];

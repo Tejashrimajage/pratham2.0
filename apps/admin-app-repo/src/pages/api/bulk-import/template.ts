@@ -940,7 +940,7 @@ const sampleFieldValues = (profile: DynamicImportProfile, kind: DynamicObjectKin
 const sampleTopic = (profile: DynamicImportProfile, kind: DynamicObjectKind, values: Record<string, string>) => {
   const fields = profile[kind].fields.filter((f) => f.kind === 'taxonomy' && values[f.code]);
   const subject = fields.find((f) => f.category === 'subject');
-  return (subject ? values[subject.code] : values[fields[fields.length - 1]?.code ?? '']) || 'Sample';
+  return (subject ? values[subject.code] : values[fields.at(-1)?.code ?? '']) || 'Sample';
 };
 
 const sampleMedium = (profile: DynamicImportProfile, kind: DynamicObjectKind, values: Record<string, string>) => {
@@ -1037,6 +1037,9 @@ const buildDynamicInstructionsSheet = (
   });
 };
 
+/** File-name suffix per template type (the full template has none) */
+const DYNAMIC_FILE_SUFFIX: Record<string, string> = { content: '_Content', questionset: '_QuestionSet' };
+
 const handleDynamicTemplate = async (req: NextApiRequest, res: NextApiResponse) => {
   const templateType = resolveTemplateType(req.query.type);
   const tenant = readDynamicTenant(req);
@@ -1084,13 +1087,17 @@ const handleDynamicTemplate = async (req: NextApiRequest, res: NextApiResponse) 
     blocks.push({ sheetName: 'Content', columns: cols.contentColumns, sampleRows: getPosContentSample() });
   }
   if (includeQs && profile) {
-    blocks.push({ sheetName: 'QuestionSets', columns: cols.qsColumns, sampleRows: getDynamicQsSample(profile, cols.qsColumns), kind: 'questionSet' });
-    blocks.push({ sheetName: 'Questions', columns: cols.questionColumns, sampleRows: getQuestionsample() });
+    blocks.push(
+      { sheetName: 'QuestionSets', columns: cols.qsColumns, sampleRows: getDynamicQsSample(profile, cols.qsColumns), kind: 'questionSet' },
+      { sheetName: 'Questions', columns: cols.questionColumns, sampleRows: getQuestionsample() }
+    );
   }
   if (includeCourses && profile) {
-    blocks.push({ sheetName: 'Courses', columns: cols.courseColumns, sampleRows: getDynamicCoursesSample(profile, cols.courseColumns), kind: 'course' });
-    blocks.push({ sheetName: 'CourseChildrenMapping', columns: cols.mappingColumns, sampleRows: getCourseMappingsSample() });
-    blocks.push({ sheetName: 'ExistingContentMapping', columns: cols.existingColumns, sampleRows: getExistingMappingsSample() });
+    blocks.push(
+      { sheetName: 'Courses', columns: cols.courseColumns, sampleRows: getDynamicCoursesSample(profile, cols.courseColumns), kind: 'course' },
+      { sheetName: 'CourseChildrenMapping', columns: cols.mappingColumns, sampleRows: getCourseMappingsSample() },
+      { sheetName: 'ExistingContentMapping', columns: cols.existingColumns, sampleRows: getExistingMappingsSample() }
+    );
   }
 
   blocks.forEach((b) => buildDynamicEntitySheet(workbook, b.sheetName, b.columns, rangeMap, lists, profile, b.kind));
@@ -1106,7 +1113,7 @@ const handleDynamicTemplate = async (req: NextApiRequest, res: NextApiResponse) 
     .forEach((b) => b.columns.forEach((c) => meta.addRow(['column', b.sheetName, c.header, c.apiField])));
 
   const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
-  const typeSuffix = templateType === 'content' ? '_Content' : templateType === 'questionset' ? '_QuestionSet' : '';
+  const typeSuffix = DYNAMIC_FILE_SUFFIX[templateType] ?? '';
   const fileName = `Bulk_Import_Template_${label}${typeSuffix}.xlsx`;
 
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
