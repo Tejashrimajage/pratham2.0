@@ -56,6 +56,14 @@ import {
   checkDriveFileAccessible,
 } from '../services/BulkImportService';
 import { patch } from '../services/RestClient';
+import { isDynamicImportFramework } from './dynamicImport/dynamicImportConfig';
+import {
+  buildDynamicQsPayload,
+  buildDynamicHierarchyTaxonomy,
+  buildDynamicCoursePayload,
+  getDynamicQsFramework,
+  getDynamicCourseFramework,
+} from './dynamicImport/dynamicPayload';
 
 // ─── Multi-select helper ──────────────────────────────────────
 // Splits pipe- or comma-separated values from Excel into an array.
@@ -243,7 +251,9 @@ export class BulkImportQueue {
           englishName: qs.englishName || undefined,
           description: qs.description,
           primaryCategory: qs.primaryCategory,
-          framework: qs.framework,
+          framework: isDynamicImportFramework(qs.framework)
+            ? getDynamicQsFramework(qs, data.dynamicProfile)
+            : qs.framework,
           mimeType: 'application/vnd.sunbird.questionset',
           // POS QS: domain=string (single), subDomain/subject/targetAgeGroup/primaryUser/program=array (pipe-sep)
           // SCP QS: board=string (single), medium/gradeLevel/subject/courseType=array (pipe-sep)
@@ -274,6 +284,9 @@ export class BulkImportQueue {
           shuffle: false,
           // appIconUrl skipped for QS — QS uses a different API for icons (TBD)
           _qsTempId: qs.tempId,
+          // Dynamic programs only: form-driven fields (_dynamicFields, sent by
+          // handleCreateQuestionSet)
+          ...(isDynamicImportFramework(qs.framework) ? buildDynamicQsPayload(qs, data.dynamicProfile) : {}),
         },
         status: 'queued',
         retryCount: 0,
@@ -309,6 +322,8 @@ export class BulkImportQueue {
             _qsGradeLevel: qs.gradeLevel,
             _qsLanguage:   qs.language,
             _qsFramework:  qs.framework,
+            // Dynamic programs: taxonomy and framework from the form fields
+            ...(isDynamicImportFramework(qs.framework) ? buildDynamicHierarchyTaxonomy(qs, data.dynamicProfile) : {}),
           },
           status: 'queued',
           retryCount: 0,
@@ -403,11 +418,17 @@ export class BulkImportQueue {
           name: course.name,
           englishName: course.englishName || undefined,
           description: course.description,
-          framework: course.framework,
+          // Dynamic programs: the L1 content framework (theirs goes in targetFWIds)
+          framework: isDynamicImportFramework(course.framework)
+            ? getDynamicCourseFramework(course, data.dynamicProfile)
+            : course.framework,
           // SCP courses: targetBoardIds / targetMediumIds / targetGradeLevelIds / targetSubjectIds / targetCourseTypeIds
           // POS courses: targetDomainIds / targetSubDomainIds / targetSubjectIds / targetAgeGroup / primaryUser / contentLanguage
           // Neither framework uses plain medium or gradeLevel for courses.
-          ...(course.framework === 'scp-framework'
+          // Dynamic programs: targetFWIds + form fields in _dynamicFields
+          ...(isDynamicImportFramework(course.framework)
+            ? buildDynamicCoursePayload(course, data.dynamicProfile)
+            : course.framework === 'scp-framework'
             ? {
                 // SCP form-read uses target*Ids with output:"identifier"
                 // board=single, medium/gradeLevel/subject/courseType=multi (pipe-separated)
@@ -930,6 +951,8 @@ export class BulkImportQueue {
       showSolutions: metadata.showSolutions ?? false,
       showTimer:     metadata.showTimer     ?? false,
       showHints:     metadata.showHints     ?? false,
+      // Dynamic programs only (absent for POS/SCP): form-driven fields
+      ...(metadata._dynamicFields || {}),
     });
 
     this.resolvedIds.set(_qsTempId, identifier);
@@ -1106,6 +1129,9 @@ export class BulkImportQueue {
       audience:        metadata.audience,
       keywords:        metadata.keywords,
       author:          metadata.author,
+      // Dynamic programs only (absent for POS/SCP): form-driven fields and the
+      // program framework in targetFWIds (overrides the localStorage default)
+      ...(metadata._dynamicFields || {}),
     });
 
     this.resolvedIds.set(_courseTempId, identifier);
