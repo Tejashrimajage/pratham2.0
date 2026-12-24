@@ -45,6 +45,9 @@ interface Program {
   name: string;
   tenantId: string;
   type: string;
+  templateId?: string;
+  channelId?: string;
+  collectionFramework?: string;
   params?: {
     uiConfig?: {
       showSignup?: boolean;
@@ -416,7 +419,10 @@ console.log('result=====>', result);
        else{
       // Set all localStorage values for the selected program
       localStorage.setItem('userId', storedUserId);
-      localStorage.setItem('templtateId', tenantData?.templateId);
+      localStorage.setItem(
+        'templtateId',
+        tenantData?.templateId || program?.templateId || ''
+      );
       localStorage.setItem(
         'userIdName',
         userResponse?.result?.userData?.username
@@ -559,7 +565,10 @@ console.log('result=====>', result);
       }
       // Set localStorage values similar to callBackSwitchDialog
     else{  localStorage.setItem('userId', storedUserId);
-      localStorage.setItem('templtateId', tenantData?.templateId);
+      localStorage.setItem(
+        'templtateId',
+        tenantData?.templateId || program?.templateId || ''
+      );
       localStorage.setItem(
         'userIdName',
         userResponse?.result?.userData?.username
@@ -689,6 +698,9 @@ console.log('result=====>', result);
             tenantId: program.tenantId,
             name: program.name,
             params: program.params,
+            templateId: program.templateId,
+            channelId: program.channelId,
+            collectionFramework: program.collectionFramework,
           })
         );
       }
