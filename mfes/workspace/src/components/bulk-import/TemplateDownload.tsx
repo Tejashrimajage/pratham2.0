@@ -18,6 +18,12 @@ import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import useTenantConfig from '@workspace/hooks/useTenantConfig';
+import { getTemplateQuery } from '../../utils/dynamicImport/dynamicContext';
+import {
+  DEFAULT_QS_PRIMARY_CATEGORIES,
+  isDynamicImportFramework,
+  templateFileLabel,
+} from '../../utils/dynamicImport/dynamicImportConfig';
 
 interface Props {
   onProceed: () => void;
@@ -26,16 +32,8 @@ interface Props {
 // ─── Detect framework from logged-in user's tenant config ────
 // Workspace/admin login never sets localStorage `collectionFramework`
 // (only the learner app does), so the tenant config is the source of truth.
-
-const getCollectionFramework = (
-  tenantFramework?: string
-): 'pos-framework' | 'scp-framework' => {
-  let fw = tenantFramework;
-  if (!fw && typeof window !== 'undefined') {
-    fw = localStorage.getItem('collectionFramework') ?? undefined;
-  }
-  return fw === 'scp-framework' ? 'scp-framework' : 'pos-framework';
-};
+// getTemplateQuery keeps the POS/SCP rule unchanged and adds the tenant
+// values for programs opted in to the dynamic template.
 
 // ─── Sheet definitions ────────────────────────────────────────
 
@@ -79,25 +77,35 @@ const FRAMEWORK_META: Record<
   },
 };
 
+/** Banner for opted-in programs: their fields come from the platform forms */
+const DYNAMIC_META = {
+  label: 'Program Framework (Courses & Assessments)',
+  colour: '#2E7D32',
+  fields: ["Taxonomy fields from your program's Course and Question Set forms"],
+  categoryFields: DEFAULT_QS_PRIMARY_CATEGORIES,
+};
+
 // ─── Component ────────────────────────────────────────────────
 
 const TemplateDownload: React.FC<Props> = ({ onProceed }) => {
   const router = useRouter();
 
   const tenantConfig = useTenantConfig();
-  const framework = useMemo(
-    () => getCollectionFramework(tenantConfig?.COLLECTION_FRAMEWORK),
-    [tenantConfig]
-  );
-  const meta = FRAMEWORK_META[framework] ?? FRAMEWORK_META['pos-framework'];
+  const query = useMemo(() => getTemplateQuery(tenantConfig), [tenantConfig]);
+  const framework = query.framework;
+  const isDynamic = isDynamicImportFramework(framework);
+  const meta = isDynamic ? DYNAMIC_META : FRAMEWORK_META[framework] ?? FRAMEWORK_META['pos-framework'];
 
   // Template API lives in the host admin app (same domain, no basePath prefix).
   // The `t` timestamp param busts the browser's download cache on every visit.
-  const fwLabel = framework === 'scp-framework' ? 'SCP' : 'POS';
+  const staticLabel = framework === 'scp-framework' ? 'SCP' : 'POS';
+  const fwLabel = isDynamic ? templateFileLabel(query.channel) : staticLabel;
   const ts = Date.now();
-  const templateUrl        = `/api/bulk-import/template?framework=${framework}&type=all&t=${ts}`;
-  const contentUrl         = `/api/bulk-import/template?framework=${framework}&type=content&t=${ts}`;
-  const questionSetUrl     = `/api/bulk-import/template?framework=${framework}&type=questionset&t=${ts}`;
+  const urlFor = (type: string) =>
+    `/api/bulk-import/template?${new URLSearchParams({ ...query, type, t: String(ts) })}`;
+  const templateUrl        = urlFor('all');
+  const contentUrl         = urlFor('content');
+  const questionSetUrl     = urlFor('questionset');
   const templateFileName        = `Bulk_Import_Template_${fwLabel}.xlsx`;
   const contentFileName         = `Bulk_Import_Template_${fwLabel}_Content.xlsx`;
   const questionSetFileName     = `Bulk_Import_Template_${fwLabel}_QuestionSet.xlsx`;

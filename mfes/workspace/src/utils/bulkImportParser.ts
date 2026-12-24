@@ -25,6 +25,11 @@ import {
   ColumnDef,
   normalizeEvaluationType,
 } from './frameworkConfig';
+import {
+  isDynamicImportFramework,
+  TEMPLATE_META_SHEET,
+} from './dynamicImport/dynamicImportConfig';
+import { getDynamicColumns } from './dynamicImport/dynamicProfile';
 
 // ─── Sheet Names ──────────────────────────────────────────────
 export const SHEET_NAMES = {
@@ -40,6 +45,36 @@ export const SHEET_NAMES = {
 // ─── Detect framework from the uploaded workbook ──────────────
 // We try to infer from the LookupData sheet (has "Boards" col → SCP,
 // has "Domains" col → POS). Falls back to localStorage.
+
+// Dynamic templates (programs opted in via dynamicImportConfig) carry a hidden
+// _meta sheet: the framework and, for the form-driven sheets, header → field.
+//   framework | <collection framework>
+//   column    | QuestionSets | <header> | <apiField>
+// Only an opted-in framework is honoured; any other workbook falls through to
+// the detection below exactly as before.
+interface DynamicTemplateMeta {
+  framework: string;
+  columns: Record<string, Record<string, string>>; // sheet → header → apiField
+}
+
+const readDynamicTemplateMeta = (workbook: XLSX.WorkBook): DynamicTemplateMeta | undefined => {
+  const meta = workbook.Sheets[TEMPLATE_META_SHEET];
+  if (!meta) return undefined;
+  const rows: any[][] = XLSX.utils.sheet_to_json(meta, { header: 1, defval: '' });
+  const cell = (r: any[], i: number) => String(r?.[i] ?? '').trim();
+  const framework = cell(rows.find((r) => cell(r, 0) === 'framework') ?? [], 1);
+  if (!isDynamicImportFramework(framework)) return undefined;
+  const columns: DynamicTemplateMeta['columns'] = {};
+  rows
+    .filter((r) => cell(r, 0) === 'column' && cell(r, 2) && cell(r, 3))
+    .forEach((r) => {
+      const sheet = cell(r, 1);
+      const sheetColumns = columns[sheet] ?? {};
+      sheetColumns[cell(r, 2)] = cell(r, 3);
+      columns[sheet] = sheetColumns;
+    });
+  return { framework, columns };
+};
 
 const detectFrameworkFromWorkbook = (
   workbook: XLSX.WorkBook
@@ -145,8 +180,12 @@ export const parseImportExcel = (file: File): Promise<ParsedImportData> => {
         const workbook = XLSX.read(data, { type: 'array', cellDates: true });
 
         // ── Detect the framework this template was built for ──────
-        const fw = detectFrameworkFromWorkbook(workbook);
-        const cols = getFrameworkColumns(fw);
+        const dynamicMeta = readDynamicTemplateMeta(workbook);
+        const fw: FrameworkId = dynamicMeta?.framework ?? detectFrameworkFromWorkbook(workbook);
+        // Dynamic templates: shared sheets as POS; QuestionSets/Courses headers from _meta
+        const cols = dynamicMeta ? getDynamicColumns() : getFrameworkColumns(fw as 'pos-framework' | 'scp-framework');
+        const sheetMap = (sheet: string, columns: ColumnDef[]) =>
+          dynamicMeta?.columns[sheet] ?? buildHeaderToApiFieldMap(columns);
 
         const getSheet = (name: string) => workbook.Sheets[name];
 
@@ -165,7 +204,7 @@ export const parseImportExcel = (file: File): Promise<ParsedImportData> => {
         );
 
         // ── QuestionSets Sheet ─────────────────────────────────────
-        const qsMap = buildHeaderToApiFieldMap(cols.qsColumns);
+        const qsMap = sheetMap(SHEET_NAMES.QUESTION_SETS, cols.qsColumns);
         const questionSets = parseSheet<QuestionSetRow>(
           getSheet(SHEET_NAMES.QUESTION_SETS),
           qsMap,
@@ -196,7 +235,7 @@ export const parseImportExcel = (file: File): Promise<ParsedImportData> => {
         );
 
         // ── Courses Sheet ──────────────────────────────────────────
-        const courseMap = buildHeaderToApiFieldMap(cols.courseColumns);
+        const courseMap = sheetMap(SHEET_NAMES.COURSES, cols.courseColumns);
         const courses = parseSheet<CourseRow>(
           getSheet(SHEET_NAMES.COURSES),
           courseMap,
@@ -238,6 +277,7 @@ export const parseImportExcel = (file: File): Promise<ParsedImportData> => {
           courses,
           courseChildMappings,
           existingMappings,
+          ...(dynamicMeta && { templateFramework: dynamicMeta.framework }),
         });
       } catch (err: any) {
         reject(new Error(`Excel parsing failed: ${err.message}`));

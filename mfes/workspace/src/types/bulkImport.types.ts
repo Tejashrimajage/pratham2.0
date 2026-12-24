@@ -3,8 +3,15 @@
 // Pratham 2.0 — Workspace MFE
 // ============================================================
 
+import type { DynamicImportProfile } from '../utils/dynamicImport/dynamicProfile';
+
 // ─── Framework ───────────────────────────────────────────────
-export type FrameworkId = 'pos-framework' | 'scp-framework';
+/**
+ * POS and SCP use the hardcoded templates. Programs opted in to the dynamic
+ * import (utils/dynamicImport/dynamicImportConfig.ts) use their collection
+ * framework id, e.g. 'pathwayFramework'.
+ */
+export type FrameworkId = 'pos-framework' | 'scp-framework' | (string & {});
 
 // ─── Excel Row Shapes ────────────────────────────────────────
 
@@ -277,6 +284,17 @@ export interface ParsedImportData {
   courses: CourseRow[];
   courseChildMappings: CourseChildMappingRow[];
   existingMappings: ExistingContentMappingRow[];
+  /**
+   * Set only for dynamic templates, which declare their framework in the
+   * hidden _meta sheet. Absent for POS/SCP workbooks.
+   */
+  templateFramework?: string;
+  /** Dynamic programs only — forms + taxonomy read at upload time */
+  dynamicProfile?: DynamicImportProfile;
+  /** Dynamic programs only — why the profile could not be loaded */
+  dynamicProfileError?: string;
+  /** Logged-in tenant's COLLECTION_FRAMEWORK, set only when the file or tenant is dynamic */
+  tenantCollectionFramework?: string;
 }
 
 // ─── Queue / Job ──────────────────────────────────────────────

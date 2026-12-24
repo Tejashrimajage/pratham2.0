@@ -32,6 +32,18 @@ import {
   MAX_UNIT_DEPTH,
 } from './frameworkConfig';
 import { extractDriveFileId } from '../services/BulkImportService';
+import { isDynamicImportFramework } from './dynamicImport/dynamicImportConfig';
+import { getDynamicColumns } from './dynamicImport/dynamicProfile';
+import { validateDynamicImport } from './dynamicImport/dynamicValidator';
+
+type SheetColumns = { qsColumns: ColumnDef[]; courseColumns: ColumnDef[] };
+
+// Dynamic programs build their QS/Course columns from the profile; POS and SCP
+// resolve exactly as before.
+const columnsFor = (data: ParsedImportData, fw: FrameworkId): SheetColumns =>
+  isDynamicImportFramework(fw)
+    ? getDynamicColumns(data.dynamicProfile)
+    : getFrameworkColumns(fw as 'pos-framework' | 'scp-framework');
 
 // ─── Constants ────────────────────────────────────────────────
 
@@ -241,10 +253,10 @@ const validateContents = (
 
 const validateQuestionSets = (
   questionSets: QuestionSetRow[],
-  fw: FrameworkId,
+  sheetColumns: SheetColumns,
   errors: ValidationError[]
 ) => {
-  const cols = getFrameworkColumns(fw).qsColumns;
+  const cols = sheetColumns.qsColumns;
   const requiredCols = cols.filter((c) => c.required).map((c) => ({
     apiField: c.apiField,
     header: c.header,
@@ -401,10 +413,10 @@ const validateQuestions = (
 
 const validateCourses = (
   courses: CourseRow[],
-  fw: FrameworkId,
+  sheetColumns: SheetColumns,
   errors: ValidationError[]
 ) => {
-  const cols = getFrameworkColumns(fw).courseColumns;
+  const cols = sheetColumns.courseColumns;
   const requiredCols = cols.filter((c) => c.required).map((c) => ({
     apiField: c.apiField,
     header: c.header,
@@ -585,9 +597,10 @@ export const validateImportData = (data: ParsedImportData): ValidationResult => 
   }
 
   validateContents(data.contents, fw, errors);
-  validateQuestionSets(data.questionSets, fw, errors);
+  const sheetColumns = columnsFor(data, fw);
+  validateQuestionSets(data.questionSets, sheetColumns, errors);
   validateQuestions(data.questions, data.questionSets, data.existingMappings, errors);
-  validateCourses(data.courses, fw, errors);
+  validateCourses(data.courses, sheetColumns, errors);
   validateCourseMappings(
     data.courseChildMappings,
     data.courses,
@@ -597,6 +610,8 @@ export const validateImportData = (data: ParsedImportData): ValidationResult => 
     errors
   );
   validateExistingMappings(data.existingMappings, data.courses, errors);
+  // No-op unless the workbook or the tenant is a dynamic (opted-in) program
+  validateDynamicImport(data, errors);
 
   const hardErrors = errors.filter((e) => e.severity === 'error');
   const warnings   = errors.filter((e) => e.severity === 'warning');

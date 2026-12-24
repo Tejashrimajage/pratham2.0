@@ -23,6 +23,7 @@ import ImportSummary from './ImportSummary';
 import { parseImportExcel } from '../../utils/bulkImportParser';
 import { validateImportData } from '../../utils/bulkImportValidator';
 import * as importSession from '../../utils/bulkImportSession';
+import { addDynamicContext } from '../../utils/dynamicImport/dynamicContext';
 
 // ─── Steps ────────────────────────────────────────────────────
 
@@ -55,7 +56,8 @@ const BulkImportStepper: React.FC = () => {
     importSession.setFileMeta(file.name);
 
     try {
-      const parsedData = await parseImportExcel(file);
+      // addDynamicContext returns data unchanged unless the file or tenant is an opted-in program
+      const parsedData = await addDynamicContext(await parseImportExcel(file));
       importSession.setParsedData(parsedData);
       importSession.setActiveStep(2);
     } catch (err: any) {

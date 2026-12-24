@@ -202,6 +202,7 @@ export const LOOKUP = {
     'Inclusive Education (ENABLE)',
     'Elementary',
     'Second Chance',
+    'Pathways',
     'Digital Initiatives',
     'Vocational Training',
     'Pratham Council For Vulnerable Children',
