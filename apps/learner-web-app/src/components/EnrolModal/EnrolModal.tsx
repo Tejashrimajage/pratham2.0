@@ -22,6 +22,8 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from '@shared-lib';
 import MobileVerificationSuccess from '@learner/components/MobileVerificationSuccess/MobileVerificationSuccess';
 import AccountExistsCard from '@learner/components/AccountExistsCard/AccountExistsCard';
+import { applyOtpInput, fillOtpFromText, otpBoxInputProps } from '@shared-lib-v2/utils/otpInput';
+import { useOtpAutofill } from '@shared-lib-v2/hooks/useOtpAutofill';
 
 type Step = 'mobile' | 'otp' | 'success' | 'account-exists';
 
@@ -115,12 +117,29 @@ const EnrolModal: React.FC<EnrolModalProps> = ({
 
   // ── Step 2: OTP input ──────────────────────────────────────────────
   const handleOtpChange = (index: number, value: string) => {
-    if (!/^[0-9]?$/.test(value)) return;
-    const next = [...otp];
-    next[index] = value;
-    setOtp(next);
-    if (value && index < OTP_LENGTH - 1) otpRefs.current[index + 1]?.focus();
+    const result = applyOtpInput(otp, index, value);
+    if (!result) return;
+    setOtp(result.otp);
+    if (value) otpRefs.current[result.focusIndex]?.focus();
   };
+
+  const handleOtpPaste = (index: number, e: React.ClipboardEvent) => {
+    e.preventDefault();
+    handleOtpChange(index, e.clipboardData.getData('text'));
+  };
+
+  // Android app: fill the OTP from the SMS. Verify stays a manual tap.
+  useOtpAutofill({
+    enabled: open && step === 'otp',
+    length: OTP_LENGTH,
+    listenKey: hash,
+    onOtp: (code) => {
+      const filled = fillOtpFromText(code, OTP_LENGTH);
+      if (!filled) return;
+      setOtp(filled);
+      otpRefs.current[OTP_LENGTH - 1]?.focus();
+    },
+  });
 
   const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
     if (e.key === 'Backspace' && otp[index] === '' && index > 0) {
@@ -454,7 +473,8 @@ const EnrolModal: React.FC<EnrolModalProps> = ({
                   value={digit}
                   onChange={(e) => handleOtpChange(idx, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                  inputProps={{ maxLength: 1, style: { textAlign: 'center', fontFamily: 'Poppins', fontWeight: 600, fontSize: '20px' } }}
+                  onPaste={(e) => handleOtpPaste(idx, e)}
+                  inputProps={{ ...otpBoxInputProps(idx, OTP_LENGTH), style: { textAlign: 'center', fontFamily: 'Poppins', fontWeight: 600, fontSize: '20px' } }}
                   sx={{
                     width: 56,
                     '& .MuiOutlinedInput-root': {
