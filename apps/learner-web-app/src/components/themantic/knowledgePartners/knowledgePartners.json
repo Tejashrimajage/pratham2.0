@@ -166,5 +166,43 @@
       "In the Health domain we provide services like Health Education Expert sessions, Counselling, Health content development (documents/ scripts), conducting workshops (gender awareness, menstrual hygiene management; expert talks on basic first aid for schools), and lectures/ live sessions of Yoga."
     ],
     "status": "Done"
+  },
+  {
+    "id": "mukta",
+    "name": "Mukta Charitable Foundation",
+    "kind": "organisation",
+    "partnerType": "Technical Knowledge Partner",
+    "expertise": [
+     "Projects in Health, especially  in Mental health",
+     "HIV/TB and other chronic diseases based physical health",
+     "Substance use issues and Sexual and reproductive health related concerns"
+    ],
+    "image": "/images/knowledge/MCTLogo.png",
+    "about": [
+      "Muktaa Charitable Foundation (MCF) registered trust founded by socially conscious citizens. Founders of the Trust are volunteers who have come together to manage the Trust and its projects. Samvad Helpline is flagship project of MCF, started in 2010 and runs in Maharashtra and Bihar. Till date we have reached out to over 3 lac thousand calls life changing phone calls. Today we have established ourselves as the largest helpline for HIV in India and are reputed for its high quality."
+    ],
+    "website": "http://www.mcf.org.in/",
+    "status": "Done"
+  },
+  {
+    "id": "gayatri-oak",
+    "name": "Gayatri Oak",
+    "kind": "organisation",
+    "partnerType": "Technical Knowledge Partner",
+    "expertise": [
+     "Biodiversity",
+     "Natural Resource Management",
+     "Capacity Building",
+     "Training",
+     "Content Development"
+    ],
+    "image": "/images/knowledge/Gayatri_1.jpg",
+    "about": [
+      "Masters in Environmental Science, University of Mumbai.",
+      "Gayatri works closely with communities and young learners to document local ecosystems and strengthen grassroots conservation efforts. She has contributed to the development of People's Biodiversity Registers with local communities and Children's Biodiversity Registers with children in the Konkan region of Maharashtra. She has also worked on community-participatory waste management projects in rural areas.",
+      "Her scientific research includes coastal ecosystems, agricultural diversity, and traditional forest conservation practices such as Sacred Groves. She has contributed to training Biodiversity Management Committees under the GOI–UNDP Biological Diversity Act project. Currently, she works with tribal communities to develop Community Forest Management Plans, bridging the gap between environmental laws and community-led natural resource management.",
+      "Alongside fieldwork, she contributes to environmental education through articles, stories, and the development of audiovisual content."
+    ],
+    "status": "Done"
   }
 ]
