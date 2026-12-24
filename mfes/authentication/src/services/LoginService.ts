@@ -49,6 +49,25 @@ export const refresh = async ({
   }
 };
 
+// accessToken is passed in because /logout clears localStorage before this call runs.
+export const logoutV2 = async (
+  refreshToken: string,
+  accessToken: string
+): Promise<any> => {
+  const apiUrl: string = API_ENDPOINTS.authLogoutV2;
+  try {
+    const response = await post(
+      apiUrl,
+      { refresh_token: refreshToken },
+      { Authorization: `Bearer ${accessToken}` }
+    );
+    return response;
+  } catch (error) {
+    console.error('error in logout', error);
+    throw error;
+  }
+};
+
 export const logout = async (refreshToken: string): Promise<any> => {
   const apiUrl: string = API_ENDPOINTS.authLogout
   try {

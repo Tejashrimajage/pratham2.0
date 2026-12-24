@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { logout } from '@learner/utils/API/LoginService';
+import { logout, logoutV2 } from '@learner/utils/API/LoginService';
 import { useRouter } from 'next/navigation';
 import { preserveLocalStorage } from '@learner/utils/helper';
 import { Loader, useTranslation } from '@shared-lib';
@@ -15,9 +15,18 @@ function Logout() {
   useEffect(() => {
     const userLogout = async () => {
       try {
+        // Read before the first await: localStorage is cleared right after.
+        const accessToken = localStorage.getItem('token');
         // Read before the synchronous storage clear below; the ciphertext is captured synchronously.
         const refreshToken = await getSecureRefreshToken();
         if (refreshToken) {
+          if (accessToken) {
+            try {
+              await logoutV2(refreshToken, accessToken);
+            } catch (error) {
+              console.log(error);
+            }
+          }
           await logout(refreshToken);
         }
         const telemetryInteract = {

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { getSecureRefreshToken } from '@shared-lib-v2/utils/secureTokenStorage';
 import { useRouter } from 'next/router';
-import { logout } from '../services/LoginService';
+import { logout, logoutV2 } from '../services/LoginService';
 import { telemetryFactory } from '@/utils/telemetry';
 import ReactGA from 'react-ga4';
 import { Telemetry } from '@/utils/app.constant';
@@ -39,10 +39,19 @@ function Logout() {
       telemetryFactory.interact(telemetryInteract);
 
       try {
+        // Read before the first await: localStorage is cleared right after.
+        const accessToken = localStorage.getItem('token');
         // Read before the synchronous storage clear below; the ciphertext is captured synchronously.
         const refreshToken = await getSecureRefreshToken();
         const userId = localStorage.getItem('userId');
         if (refreshToken) {
+          if (accessToken) {
+            try {
+              await logoutV2(refreshToken, accessToken);
+            } catch (error) {
+              console.log(error);
+            }
+          }
           await logout(refreshToken);
           ReactGA.event('logout-success', {
             userId: userId,

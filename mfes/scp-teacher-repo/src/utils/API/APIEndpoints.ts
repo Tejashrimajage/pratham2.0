@@ -13,6 +13,7 @@ const API_ENDPOINTS = {
   myCohorts: (userId: string | string[]) => `${baseurl}/cohort/mycohorts/${userId}`,
   accountLogin: `${baseurl}/account/login`,
   authRefresh: `${baseurl}/user/auth/refresh`,
+  authLogoutV2: `${baseurl}/user/auth/logout`,
   authLogout: `${baseurl}/account/auth/logout`,
   userAuth: `${baseurl}/user/auth`,
   resetPassword: `${baseurl}/user/reset-password`,
