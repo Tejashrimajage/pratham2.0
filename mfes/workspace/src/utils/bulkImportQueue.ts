@@ -19,6 +19,7 @@ import {
   ImportItemStatus,
   JobType,
   FrameworkId,
+  CourseRow,
 } from '../types/bulkImport.types';
 import {
   SCP_BOARD_NAME_TO_ID,
@@ -56,6 +57,14 @@ import {
   checkDriveFileAccessible,
 } from '../services/BulkImportService';
 import { patch } from '../services/RestClient';
+import { isDynamicImportFramework } from './dynamicImport/dynamicImportConfig';
+import {
+  buildDynamicQsPayload,
+  buildDynamicHierarchyTaxonomy,
+  buildDynamicCoursePayload,
+  getDynamicQsFramework,
+  getDynamicCourseFramework,
+} from './dynamicImport/dynamicPayload';
 
 // ─── Multi-select helper ──────────────────────────────────────
 // Splits pipe- or comma-separated values from Excel into an array.
@@ -73,6 +82,31 @@ const toBool = (val: any, defaultVal = false): boolean => {
   if (val === false || String(val).toLowerCase() === 'false') return false;
   return defaultVal;
 };
+
+/** Course taxonomy fields for the static (non-dynamic) frameworks: SCP and POS */
+const buildStaticCourseTaxonomy = (course: CourseRow) =>
+  course.framework === 'scp-framework'
+    ? {
+        // SCP form-read uses target*Ids with output:"identifier"
+        // board=single, medium/gradeLevel/subject/courseType=multi (pipe-separated)
+        targetBoardIds:      course.board ? [SCP_BOARD_NAME_TO_ID[course.board] || course.board] : undefined,
+        targetMediumIds:     toArray(course.medium)?.map(v => SCP_MEDIUM_NAME_TO_ID[v] || v),
+        targetGradeLevelIds: toArray(course.gradeLevel)?.map(v => SCP_GRADE_NAME_TO_ID[v] || v),
+        targetSubjectIds:    toArray(course.subject)?.map(v => SCP_SUBJECT_NAME_TO_ID[v] || v),
+        targetCourseTypeIds: toArray(course.courseType)?.map(v => SCP_COURSE_TYPE_NAME_TO_ID[v] || v),
+        contentLanguage: course.contentLanguage || undefined,
+      }
+    : {
+        // POS course: domain=single identifier, subDomain/subject=multi identifiers
+        targetDomainIds:    course.targetDomainIds
+          ? [POS_DOMAIN_NAME_TO_ID[course.targetDomainIds] || course.targetDomainIds]
+          : undefined,
+        targetSubDomainIds: toArray(course.targetSubDomainIds)?.map(v => POS_SUB_DOMAIN_NAME_TO_ID[v] || v),
+        targetSubjectIds:   toArray(course.targetSubjectIds)?.map(v => POS_SUBJECT_NAME_TO_ID[v] || v),
+        targetAgeGroup:     toArray(course.targetAgeGroup),
+        primaryUser:        toArray(course.primaryUser),
+        contentLanguage:    course.contentLanguage || undefined,
+      };
 
 // ─── Config ───────────────────────────────────────────────────
 
@@ -243,7 +277,9 @@ export class BulkImportQueue {
           englishName: qs.englishName || undefined,
           description: qs.description,
           primaryCategory: qs.primaryCategory,
-          framework: qs.framework,
+          framework: isDynamicImportFramework(qs.framework)
+            ? getDynamicQsFramework(qs, data.dynamicProfile)
+            : qs.framework,
           mimeType: 'application/vnd.sunbird.questionset',
           // POS QS: domain=string (single), subDomain/subject/targetAgeGroup/primaryUser/program=array (pipe-sep)
           // SCP QS: board=string (single), medium/gradeLevel/subject/courseType=array (pipe-sep)
@@ -274,6 +310,9 @@ export class BulkImportQueue {
           shuffle: false,
           // appIconUrl skipped for QS — QS uses a different API for icons (TBD)
           _qsTempId: qs.tempId,
+          // Dynamic programs only: form-driven fields (_dynamicFields, sent by
+          // handleCreateQuestionSet)
+          ...(isDynamicImportFramework(qs.framework) ? buildDynamicQsPayload(qs, data.dynamicProfile) : {}),
         },
         status: 'queued',
         retryCount: 0,
@@ -309,6 +348,8 @@ export class BulkImportQueue {
             _qsGradeLevel: qs.gradeLevel,
             _qsLanguage:   qs.language,
             _qsFramework:  qs.framework,
+            // Dynamic programs: taxonomy and framework from the form fields
+            ...(isDynamicImportFramework(qs.framework) ? buildDynamicHierarchyTaxonomy(qs, data.dynamicProfile) : {}),
           },
           status: 'queued',
           retryCount: 0,
@@ -403,32 +444,17 @@ export class BulkImportQueue {
           name: course.name,
           englishName: course.englishName || undefined,
           description: course.description,
-          framework: course.framework,
+          // Dynamic programs: the L1 content framework (theirs goes in targetFWIds)
+          framework: isDynamicImportFramework(course.framework)
+            ? getDynamicCourseFramework(course, data.dynamicProfile)
+            : course.framework,
           // SCP courses: targetBoardIds / targetMediumIds / targetGradeLevelIds / targetSubjectIds / targetCourseTypeIds
           // POS courses: targetDomainIds / targetSubDomainIds / targetSubjectIds / targetAgeGroup / primaryUser / contentLanguage
           // Neither framework uses plain medium or gradeLevel for courses.
-          ...(course.framework === 'scp-framework'
-            ? {
-                // SCP form-read uses target*Ids with output:"identifier"
-                // board=single, medium/gradeLevel/subject/courseType=multi (pipe-separated)
-                targetBoardIds:      course.board ? [SCP_BOARD_NAME_TO_ID[course.board] || course.board] : undefined,
-                targetMediumIds:     toArray(course.medium)?.map(v => SCP_MEDIUM_NAME_TO_ID[v] || v),
-                targetGradeLevelIds: toArray(course.gradeLevel)?.map(v => SCP_GRADE_NAME_TO_ID[v] || v),
-                targetSubjectIds:    toArray(course.subject)?.map(v => SCP_SUBJECT_NAME_TO_ID[v] || v),
-                targetCourseTypeIds: toArray(course.courseType)?.map(v => SCP_COURSE_TYPE_NAME_TO_ID[v] || v),
-                contentLanguage: course.contentLanguage || undefined,
-              }
-            : {
-                // POS course: domain=single identifier, subDomain/subject=multi identifiers
-                targetDomainIds:    course.targetDomainIds
-                  ? [POS_DOMAIN_NAME_TO_ID[course.targetDomainIds] || course.targetDomainIds]
-                  : undefined,
-                targetSubDomainIds: toArray(course.targetSubDomainIds)?.map(v => POS_SUB_DOMAIN_NAME_TO_ID[v] || v),
-                targetSubjectIds:   toArray(course.targetSubjectIds)?.map(v => POS_SUBJECT_NAME_TO_ID[v] || v),
-                targetAgeGroup:     toArray(course.targetAgeGroup),
-                primaryUser:        toArray(course.primaryUser),
-                contentLanguage:    course.contentLanguage || undefined,
-              }
+          // Dynamic programs: targetFWIds + form fields in _dynamicFields
+          ...(isDynamicImportFramework(course.framework)
+            ? buildDynamicCoursePayload(course, data.dynamicProfile)
+            : buildStaticCourseTaxonomy(course)
           ),
           audience: course.audience ? [course.audience] : undefined,
           program:  toArray(course.program),
@@ -930,6 +956,8 @@ export class BulkImportQueue {
       showSolutions: metadata.showSolutions ?? false,
       showTimer:     metadata.showTimer     ?? false,
       showHints:     metadata.showHints     ?? false,
+      // Dynamic programs only (absent for POS/SCP): form-driven fields
+      ...metadata._dynamicFields,
     });
 
     this.resolvedIds.set(_qsTempId, identifier);
@@ -1106,6 +1134,9 @@ export class BulkImportQueue {
       audience:        metadata.audience,
       keywords:        metadata.keywords,
       author:          metadata.author,
+      // Dynamic programs only (absent for POS/SCP): form-driven fields and the
+      // program framework in targetFWIds (overrides the localStorage default)
+      ...metadata._dynamicFields,
     });
 
     this.resolvedIds.set(_courseTempId, identifier);

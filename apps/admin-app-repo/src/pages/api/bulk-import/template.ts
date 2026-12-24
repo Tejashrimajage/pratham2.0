@@ -22,6 +22,22 @@ import {
   getFrameworkColumns,
   getLookupColumns,
 } from '../../../utils/frameworkConfig';
+import {
+  DynamicImportTenant,
+  TEMPLATE_META_SHEET,
+  isDynamicImportFramework,
+  templateFileLabel,
+} from '../../../utils/dynamicImport/dynamicImportConfig';
+import { pickSampleSelection } from '../../../utils/dynamicImport/dynamicTaxonomy';
+import {
+  DynamicColumnDef,
+  DynamicImportIO,
+  DynamicImportProfile,
+  DynamicObjectKind,
+  getDynamicColumns,
+  getDynamicColumnValues,
+  loadDynamicImportProfile,
+} from '../../../utils/dynamicImport/dynamicProfile';
 
 // ─── Colour palette ───────────────────────────────────────────
 const HEADER_BG   = 'FF2E1500';   // dark brown (primary brand)
@@ -762,10 +778,364 @@ const resolveTemplateType = (raw: unknown): TemplateType => {
   return 'all';
 };
 
+// ════════════════════════════════════════════════════════════════
+// DYNAMIC TEMPLATE (programs opted in via utils/dynamicImport)
+// Self-contained: reuses the sheet helpers above unchanged and never touches
+// the POS/SCP path. QuestionSets and Courses columns, dropdown values and
+// dependency rules come from the program's create forms and framework read at
+// download time, so they match whichever environment serves the request.
+// ════════════════════════════════════════════════════════════════
+
+interface LookupListDef {
+  rangeKey: string;
+  header: string;
+  values: readonly string[];
+}
+
+const SAFE_ID = /^[A-Za-z0-9_.-]{1,100}$/;
+
+/** Tenant values from the query (TemplateDownload passes them from tenant config) */
+const readDynamicTenant = (req: NextApiRequest): DynamicImportTenant | null => {
+  const q = (k: string) => (typeof req.query[k] === 'string' ? (req.query[k] as string) : '');
+  const tenant: DynamicImportTenant = {
+    collectionFramework: q('framework'),
+    channel: q('channel'),
+    questionSetFramework: q('qsFramework') || q('framework'),
+    contentFramework: q('contentFramework') || 'pos-framework',
+  };
+  return Object.values(tenant).every((v) => SAFE_ID.test(v)) ? tenant : null;
+};
+
+const serverIO: DynamicImportIO = {
+  getJson: async (path) => {
+    const base = process.env.NEXT_PUBLIC_MIDDLEWARE_URL;
+    if (!base) throw new Error('NEXT_PUBLIC_MIDDLEWARE_URL is not set');
+    const response = await fetch(`${base}${path}`, { headers: { 'Content-Type': 'application/json' } });
+    if (!response.ok) throw new Error(`GET ${path} failed with HTTP ${response.status}`);
+    return response.json();
+  },
+  postJson: async (path, body) => {
+    const base = process.env.NEXT_PUBLIC_MIDDLEWARE_URL;
+    if (!base) throw new Error('NEXT_PUBLIC_MIDDLEWARE_URL is not set');
+    const response = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`POST ${path} failed with HTTP ${response.status}`);
+    return response.json();
+  },
+};
+
+/** Range-map key for a column's own list (kept apart from LOOKUP keys) */
+const dynamicRangeKey = (col: DynamicColumnDef, profile: DynamicImportProfile, kind: DynamicObjectKind) => {
+  const f = col.dynamicField;
+  if (f?.kind === 'taxonomy') return `tax:${profile[kind].framework}:${f.category}`;
+  return `list:${kind}:${col.apiField}`;
+};
+
+/** LookupData columns: the existing POS/shared lists + the program's lists */
+const getDynamicLookupLists = (
+  templateType: TemplateType,
+  profile: DynamicImportProfile | null,
+  sheets: { kind: DynamicObjectKind; columns: DynamicColumnDef[] }[]
+): LookupListDef[] => {
+  // Content (L1) and the shared QS lists are the same as the POS template.
+  // POS QS primary categories are dropped: the program has its own list.
+  const lists: LookupListDef[] = getLookupColumns('pos-framework', templateType)
+    .filter((lc) => lc.lookupKey !== 'POS_PRIMARY_CATEGORIES_QS')
+    .map((lc) => ({ rangeKey: lc.lookupKey, header: lc.header, values: LOOKUP[lc.lookupKey] as readonly string[] }));
+  if (!profile) return lists;
+
+  const headers = new Set(lists.map((l) => l.header));
+  sheets.forEach(({ kind, columns }) => {
+    columns.forEach((col) => {
+      const values = getDynamicColumnValues(col, profile, kind);
+      if (!values) return;
+      const rangeKey = dynamicRangeKey(col, profile, kind);
+      if (lists.some((l) => l.rangeKey === rangeKey)) return;
+      const base = col.header.replace('*', '').trim();
+      let header = col.apiField === 'primaryCategory' ? 'QS Primary Categories' : base;
+      if (headers.has(header)) header = `${base} (${kind === 'course' ? 'Courses' : 'QuestionSets'})`;
+      headers.add(header);
+      lists.push({ rangeKey, header, values });
+    });
+  });
+  return lists;
+};
+
+const computeDynamicLookupRanges = (lists: LookupListDef[]): Record<string, string> => {
+  const rangeMap: Record<string, string> = {};
+  lists.forEach((list, colIdx) => {
+    const letter = colLetter(colIdx + 1);
+    rangeMap[list.rangeKey] = `LookupData!$${letter}$2:$${letter}$${Math.max(list.values.length, 1) + 1}`;
+  });
+  return rangeMap;
+};
+
+const buildDynamicLookupSheet = (workbook: ExcelJS.Workbook, lists: LookupListDef[]) => {
+  const ws = workbook.addWorksheet('LookupData');
+  const headerRow = ws.getRow(1);
+  lists.forEach((list, i) => {
+    ws.getColumn(i + 1).width = 32;
+    const cell = headerRow.getCell(i + 1);
+    cell.value = list.header;
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF388E3C' } };
+    cell.font = { bold: true, color: { argb: HEADER_FG }, size: 10 };
+    cell.alignment = { horizontal: 'center' };
+    const letter = colLetter(i + 1);
+    list.values.forEach((val, rowIdx) => {
+      const c = ws.getCell(`${letter}${rowIdx + 2}`);
+      c.value = val;
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LOOKUP_BG } };
+      c.font = { size: 10 };
+    });
+  });
+  headerRow.height = 24;
+  ws.views = [{ state: 'frozen', ySplit: 1 }];
+};
+
+/** Data sheet: the shared builder, then dropdowns for the program's own lists */
+const buildDynamicEntitySheet = (
+  workbook: ExcelJS.Workbook,
+  sheetName: string,
+  columns: DynamicColumnDef[],
+  rangeMap: Record<string, string>,
+  lists: LookupListDef[],
+  profile: DynamicImportProfile | null,
+  kind?: DynamicObjectKind
+) => {
+  const ws = buildEntitySheet(workbook, sheetName, columns, rangeMap);
+  if (!profile || !kind) return;
+  columns.forEach((col, i) => {
+    if (!getDynamicColumnValues(col, profile, kind)) return;
+    const rangeKey = dynamicRangeKey(col, profile, kind);
+    const range = rangeMap[rangeKey];
+    if (!range) return;
+    const values = lists.find((l) => l.rangeKey === rangeKey)?.values ?? [];
+    applyDropdown(
+      ws, colLetter(i + 1), range,
+      col.header.replace('*', '').trim(),
+      col.multiSelect === true,
+      values.slice(0, 3) as string[]
+    );
+  });
+};
+
+const pickSampleLanguage = (candidate?: string) =>
+  candidate && (LOOKUP.CONTENT_LANGUAGES as readonly string[]).includes(candidate) ? candidate : 'English';
+
+/** One valid value per form field (taxonomy path + first option) */
+const sampleFieldValues = (profile: DynamicImportProfile, kind: DynamicObjectKind): Record<string, string> => {
+  const obj = profile[kind];
+  const taxonomyFields = obj.fields.filter((f) => f.kind === 'taxonomy');
+  const taxonomy = pickSampleSelection(obj.taxonomy, taxonomyFields);
+  return Object.fromEntries(obj.fields.map((f) => [
+    f.code,
+    f.kind === 'taxonomy' ? taxonomy[f.code] ?? '' : f.options?.[0]?.label ?? '',
+  ]));
+};
+
+/** Subject-like value for sample titles: subject if the form has one, else the last taxonomy value */
+const sampleTopic = (profile: DynamicImportProfile, kind: DynamicObjectKind, values: Record<string, string>) => {
+  const fields = profile[kind].fields.filter((f) => f.kind === 'taxonomy' && values[f.code]);
+  const subject = fields.find((f) => f.category === 'subject');
+  return (subject ? values[subject.code] : values[fields.at(-1)?.code ?? '']) || 'Sample';
+};
+
+const sampleMedium = (profile: DynamicImportProfile, kind: DynamicObjectKind, values: Record<string, string>) => {
+  const medium = profile[kind].fields.find((f) => f.category === 'medium');
+  return medium ? values[medium.code] : undefined;
+};
+
+const buildSampleRow = (columns: DynamicColumnDef[], values: Record<string, string | undefined>) =>
+  columns.map((c) => (c.dynamicField ? values[`field:${c.dynamicField.code}`] : values[c.apiField]) ?? '');
+
+const getDynamicQsSample = (profile: DynamicImportProfile, columns: DynamicColumnDef[]): (string | number)[][] => {
+  const fields = sampleFieldValues(profile, 'questionSet');
+  const topic = sampleTopic(profile, 'questionSet', fields);
+  const shared = {
+    ...Object.fromEntries(Object.entries(fields).map(([code, v]) => [`field:${code}`, v])),
+    primaryCategory: profile.qsPrimaryCategories[0],
+    program: columns.find((c) => c.apiField === 'program')?.staticOptions?.[0],
+    contentLanguage: pickSampleLanguage(sampleMedium(profile, 'questionSet', fields)),
+    evaluationType: 'Auto-Graded',
+    showFeedback: 'true',
+  };
+  const row = (tempId: string, title: string, description: string, assessmentType: string, showSolutions: string) =>
+    buildSampleRow(columns, { ...shared, tempId, name: title, englishName: title, description, assessmentType, showSolutions });
+  return [
+    row('TEMP_QS_1', `${topic} Pre-Test`, `Baseline assessment for ${topic}`, 'Pre Test', 'false'),
+    row('TEMP_QS_2', `${topic} Unit Test`, `Unit-level test for ${topic}`, 'Unit Test', 'true'),
+  ];
+};
+
+const getDynamicCoursesSample = (profile: DynamicImportProfile, columns: DynamicColumnDef[]): (string | number)[][] => {
+  const fields = sampleFieldValues(profile, 'course');
+  const topic = sampleTopic(profile, 'course', fields);
+  const title = `${topic} Course`;
+  return [buildSampleRow(columns, {
+    ...Object.fromEntries(Object.entries(fields).map(([code, v]) => [`field:${code}`, v])),
+    tempId: 'TEMP_COURSE_1',
+    name: title,
+    englishName: title,
+    description: `Complete ${topic} course`,
+    appIconUrl: 'https://drive.google.com/file/d/SAMPLE_ICON_ID/view?usp=sharing',
+    keywords: topic.toLowerCase(),
+    program: columns.find((c) => c.apiField === 'program')?.staticOptions?.[0],
+    contentLanguage: pickSampleLanguage(sampleMedium(profile, 'course', fields)),
+    author: 'Pratham Team',
+  })];
+};
+
+/** Shared Instructions sheet, retitled, with the program's notes appended */
+const buildDynamicInstructionsSheet = (
+  workbook: ExcelJS.Workbook,
+  programLabel: string,
+  profile: DynamicImportProfile | null
+) => {
+  buildInstructionsSheet(workbook, 'pos-framework');
+  const ws = workbook.getWorksheet('Instructions')!;
+  ws.getCell('A1').value = `Bulk Import Template — ${programLabel}`;
+
+  const fieldLabels = (kind: DynamicObjectKind) =>
+    profile ? profile[kind].fields.map((f) => f.label).join(', ') : '';
+
+  let lastRow = 2;
+  ws.eachRow((row, r) => {
+    lastRow = r;
+    if (row.getCell(1).value === 'FRAMEWORK') {
+      row.getCell(2).value = profile
+        ? `${programLabel}: QuestionSets (${fieldLabels('questionSet')}) and Courses (${fieldLabels('course')}). Content uses the POS L1 columns.`
+        : `${programLabel}: Content uses the POS L1 columns.`;
+    }
+  });
+
+  const notes: [string, string][] = [['', ''], [`${programLabel.toUpperCase()} NOTES`, '']];
+  if (profile) {
+    (['questionSet', 'course'] as DynamicObjectKind[]).forEach((kind) => {
+      const obj = profile[kind];
+      const sheet = kind === 'course' ? 'Courses' : 'QuestionSets';
+      const labelOf = (code: string) => obj.fields.find((f) => f.code === code)?.label ?? code;
+      if (obj.program?.fixed) notes.push([`Program (${sheet})`, `Set automatically to "${obj.program.fixed}" — there is no Program column.`]);
+      const dependent = obj.fields.filter((f) => f.constrainedBy.length > 0);
+      if (dependent.length > 0) {
+        notes.push([`Dependent fields (${sheet})`, dependent
+          .map((f) => `${f.label} must be allowed for the selected ${f.constrainedBy.map(labelOf).join(' / ')}`)
+          .join('. ') + '.']);
+      }
+    });
+    notes.push(['Question set category', `Available: ${profile.qsPrimaryCategories.join(', ')}.`]);
+  }
+  notes.push(['Dropdowns', 'Dropdowns list every value. Combinations that are not allowed are reported in the Validate step.']);
+  notes.forEach(([a, b], i) => {
+    const row = ws.getRow(lastRow + 1 + i);
+    row.getCell(1).value = a;
+    row.getCell(2).value = b;
+    if (a && !b) row.getCell(1).font = { bold: true, color: { argb: HEADER_BG } };
+    row.height = 18;
+  });
+};
+
+/** File-name suffix per template type (the full template has none) */
+const DYNAMIC_FILE_SUFFIX: Record<string, string> = { content: '_Content', questionset: '_QuestionSet' };
+
+const handleDynamicTemplate = async (req: NextApiRequest, res: NextApiResponse) => {
+  const templateType = resolveTemplateType(req.query.type);
+  const tenant = readDynamicTenant(req);
+  if (!tenant) {
+    res.status(400).json({ error: 'Missing or invalid program details (channel / frameworks) for the template.' });
+    return;
+  }
+
+  // Content-only templates are pure L1 (POS) and need no program profile
+  let profile: DynamicImportProfile | null = null;
+  if (templateType !== 'content') {
+    try {
+      profile = await loadDynamicImportProfile(tenant, serverIO);
+    } catch (err: any) {
+      console.error('[bulk-import/template] Program forms / taxonomy unavailable:', err);
+      res.status(502).json({
+        error: "Could not load your program's forms and taxonomy, so the template cannot be generated. Please try again.",
+        details: err?.message,
+      });
+      return;
+    }
+  }
+
+  const label = templateFileLabel(tenant.channel);
+  const programLabel = profile?.course.program?.fixed || profile?.questionSet.program?.fixed || label;
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Pratham Bulk Import';
+  workbook.created = new Date();
+
+  const cols = getDynamicColumns(profile ?? undefined);
+  const includeQs = !!profile && (templateType === 'all' || templateType === 'questionset');
+  const includeCourses = !!profile && templateType === 'all';
+
+  const lists = getDynamicLookupLists(templateType, profile, [
+    ...(includeQs ? [{ kind: 'questionSet' as const, columns: cols.qsColumns }] : []),
+    ...(includeCourses ? [{ kind: 'course' as const, columns: cols.courseColumns }] : []),
+  ]);
+  const rangeMap = computeDynamicLookupRanges(lists);
+
+  buildDynamicInstructionsSheet(workbook, programLabel, profile);
+
+  const blocks: (ExampleBlock & { kind?: DynamicObjectKind })[] = [];
+  if (templateType === 'all' || templateType === 'content') {
+    blocks.push({ sheetName: 'Content', columns: cols.contentColumns, sampleRows: getPosContentSample() });
+  }
+  if (includeQs && profile) {
+    blocks.push(
+      { sheetName: 'QuestionSets', columns: cols.qsColumns, sampleRows: getDynamicQsSample(profile, cols.qsColumns), kind: 'questionSet' },
+      { sheetName: 'Questions', columns: cols.questionColumns, sampleRows: getQuestionsample() }
+    );
+  }
+  if (includeCourses && profile) {
+    blocks.push(
+      { sheetName: 'Courses', columns: cols.courseColumns, sampleRows: getDynamicCoursesSample(profile, cols.courseColumns), kind: 'course' },
+      { sheetName: 'CourseChildrenMapping', columns: cols.mappingColumns, sampleRows: getCourseMappingsSample() },
+      { sheetName: 'ExistingContentMapping', columns: cols.existingColumns, sampleRows: getExistingMappingsSample() }
+    );
+  }
+
+  blocks.forEach((b) => buildDynamicEntitySheet(workbook, b.sheetName, b.columns, rangeMap, lists, profile, b.kind));
+  buildExamplesSheet(workbook, blocks);
+  buildDynamicLookupSheet(workbook, lists);
+
+  // Hidden sheet read by the parser: the framework, and header → field for
+  // the form-driven sheets (headers come from form labels)
+  const meta = workbook.addWorksheet(TEMPLATE_META_SHEET, { state: 'veryHidden' });
+  meta.addRow(['framework', tenant.collectionFramework]);
+  blocks
+    .filter((b) => b.kind)
+    .forEach((b) => b.columns.forEach((c) => meta.addRow(['column', b.sheetName, c.header, c.apiField])));
+
+  const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+  const typeSuffix = DYNAMIC_FILE_SUFFIX[templateType] ?? '';
+  const fileName = `Bulk_Import_Template_${label}${typeSuffix}.xlsx`;
+
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+  res.setHeader('Content-Length', buffer.byteLength);
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.status(200).send(buffer);
+};
+
 // ─── Main handler ─────────────────────────────────────────────
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
+    // Programs opted in to the dynamic template have their own generator;
+    // POS/SCP (and any program not opted in) continue below unchanged
+    if (typeof req.query.framework === 'string' && isDynamicImportFramework(req.query.framework)) {
+      await handleDynamicTemplate(req, res);
+      return;
+    }
+
     const fw: FrameworkId =
       req.query.framework === 'scp-framework' ? 'scp-framework' : 'pos-framework';
 
