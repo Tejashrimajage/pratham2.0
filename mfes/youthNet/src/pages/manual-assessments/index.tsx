@@ -29,10 +29,14 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toPascalCase } from '../../utils/helper';
+import { getLoggedInUserRole, toPascalCase } from '../../utils/helper';
 import Dropdown from '../../components/youthNet/DropDown';
 import { getStateBlockDistrictList } from '../../services/youthNet/Dashboard/VillageServices';
-import { DROPDOWN_NAME } from '../../components/youthNet/tempConfigs';
+import {
+  DROPDOWN_NAME,
+  YOUTHNET_USER_ROLE,
+} from '../../components/youthNet/tempConfigs';
+import { getVillages } from '../../services/youthNet/Dashboard/UserServices';
 import { loggedInProgram } from '../../utils/app.config';
 import {
   DropdownOption,
@@ -311,6 +315,45 @@ const AssessmentList = () => {
     const getVillageList = async () => {
       const blockWeAreFetching = selectedBlockValue;
       villageFetchRunRef.current += 1;
+
+      const applyVillageList = (list: any[]) => {
+        setVillageList(list);
+        const villageIdFromQuery = getQueryParam('villageId');
+        const resolvedVillageId =
+          (villageIdFromQuery &&
+            list.some((v: any) => String(v.Id) === String(villageIdFromQuery)) &&
+            villageIdFromQuery) ||
+          list?.[0]?.Id ||
+          '';
+        setSelectedVillageValue(String(resolvedVillageId));
+        setVillageId(String(resolvedVillageId));
+      };
+
+      // Mobilizer (mentor): show only the villages assigned to them (WORKING_LOCATION),
+      // same as the Villages page, instead of every village in the block.
+      if (YOUTHNET_USER_ROLE.MOBILIZER === getLoggedInUserRole()) {
+        let assignedVillages: any[] = [];
+        try {
+          const loggedInUserId = localStorage.getItem('userId');
+          const villages = loggedInUserId ? await getVillages(loggedInUserId) : null;
+          if (Array.isArray(villages) && villages.length > 0) {
+            assignedVillages = villages.map(({ id, name }: any) => ({
+              Id: id,
+              name,
+            }));
+          } else {
+            const villageDataString = localStorage.getItem('villageData');
+            const villageData = villageDataString ? JSON.parse(villageDataString) : [];
+            assignedVillages = Array.isArray(villageData) ? villageData : [];
+          }
+        } catch (e) {
+          console.error('Error fetching assigned villages:', e);
+        }
+        if (selectedBlockValueRef.current !== blockWeAreFetching) return;
+        applyVillageList(assignedVillages);
+        return;
+      }
+
       if (!blockWeAreFetching) {
         setVillageList([]);
         setSelectedVillageValue('');

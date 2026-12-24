@@ -79,7 +79,7 @@ const UserId = () => {
       if (userId === storedUserId) {
         userData = JSON.parse(localStorage.getItem('userData') || '{}');
         setIsSelfProfile(true);
-        fetchPasswordAction(userId);
+        void fetchPasswordAction(userId);
       } else if (userId) {
         const data = await getUserDetails(userId, true);
         userData = data?.result.userData || {};

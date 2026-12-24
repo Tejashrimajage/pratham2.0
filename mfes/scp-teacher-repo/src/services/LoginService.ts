@@ -49,6 +49,25 @@ export const refresh = async ({
   }
 };
 
+// accessToken is passed in because /logout clears localStorage before this call runs.
+export const logoutV2 = async (
+  refreshToken: string,
+  accessToken: string
+): Promise<any> => {
+  const apiUrl: string = API_ENDPOINTS.authLogoutV2;
+  try {
+    const response = await post(
+      apiUrl,
+      { refresh_token: refreshToken },
+      { Authorization: `Bearer ${accessToken}` }
+    );
+    return response;
+  } catch (error) {
+    console.error('error in logout', error);
+    throw error;
+  }
+};
+
 export const logout = async (refreshToken: string): Promise<any> => {
   const apiUrl: string = API_ENDPOINTS.authLogout
   try {
@@ -70,6 +89,22 @@ export const resetPassword = async (
     return response?.data;
   } catch (error) {
     console.error('error in reset', error);
+    throw error;
+  }
+};
+
+// Set Password for users logged in with a temporary password
+// (User Read API -> userData.temporaryPassword === true).
+// Authenticated via the Bearer token added by the axios interceptor.
+export const setPassword = async (newPassword: string): Promise<any> => {
+  const apiUrl: string = API_ENDPOINTS.setPassword;
+  try {
+    const response = await post(apiUrl, {
+      newPassword: await encryptPassword(newPassword),
+    });
+    return response?.data;
+  } catch (error) {
+    console.error('error in set password', error);
     throw error;
   }
 };

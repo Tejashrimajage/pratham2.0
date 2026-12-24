@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useRouter } from "next/router";
-import { logout } from "../services/LoginService";
+import { logout, logoutV2 } from "../services/LoginService";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import Loader from "@/components/Loader";
 import { useTranslation } from "next-i18next";
@@ -16,9 +16,18 @@ function Logout() {
   useEffect(() => {
     const userLogout = async () => {
       try {
+        // Read before the first await: localStorage is cleared right after.
+        const accessToken = localStorage.getItem('token');
         // Read before the synchronous storage clear below; the ciphertext is captured synchronously.
         const refreshToken = await getSecureRefreshToken();
         if (refreshToken) {
+          if (accessToken) {
+            try {
+              await logoutV2(refreshToken, accessToken);
+            } catch (error) {
+              console.log(error);
+            }
+          }
           await logout(refreshToken);
         }
       } catch (error) {

@@ -203,9 +203,9 @@ export const useAccountSwitch = () => {
               ) {
                 router.push('/centers', undefined, { locale: locale });
               } else if (
-                userInfo?.role === Role.ADMIN ||
-                (Role.CENTRAL_ADMIN &&
-                  tenantData?.tenantName == TenantName.YOUTHNET)
+                (userInfo?.role === Role.ADMIN ||
+                  userInfo?.role === Role.CENTRAL_ADMIN) &&
+                tenantData?.tenantName == TenantName.YOUTHNET
               ) {
                 router.push('/user-leader', undefined, { locale: locale });
               }
@@ -276,9 +276,9 @@ export const useAccountSwitch = () => {
                   ) {
                     router.push('/centers', undefined, { locale: locale });
                   } else if (
-                    userInfo?.role === Role.ADMIN ||
-                    (Role.CENTRAL_ADMIN &&
-                      tenantData?.tenantName == TenantName.YOUTHNET)
+                    (userInfo?.role === Role.ADMIN ||
+                      userInfo?.role === Role.CENTRAL_ADMIN) &&
+                    tenantData?.tenantName == TenantName.YOUTHNET
                   ) {
                     router.push('/user-leader', undefined, {
                       locale: locale,

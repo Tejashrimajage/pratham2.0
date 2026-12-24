@@ -11,7 +11,7 @@ import {
 import { useRouter } from 'next/router';
 import Image from 'next/image';
 import { post } from '@/services/RestClient';
-import { Role, TenantName, isSecondChanceTenant } from '@/utils/app.constant';
+import { resolveSsoRoute } from '@/utils/ssoRoleRoutes';
 import { showToastMessage } from '@/components/Toastify';
 import { getUserId, getTenantInfo } from '@/services/LoginService';
 import { getUserDetailsInfo } from '@/services/UserList';
@@ -384,185 +384,35 @@ const SSOContent = () => {
       // Small delay to ensure localStorage is fully written before redirect
       await new Promise(resolve => setTimeout(resolve, 100));
       
-      if (tenantData?.tenantType === 'elearning') {
-        console.log('roleName (selected)=========>', roleName);
-        
-        // Handle CAMP_TO_CLUB tenant
-        if (
-          userInfo?.userData?.role === Role.CENTRAL_ADMIN &&
-          tenantData?.tenantName == TenantName.CAMP_TO_CLUB
-        ) {
-          const { locale } = router;
-          if (locale) {
-            router.push('/learners', undefined, { locale: locale });
-          } else {
-            router.push('/learners');
+      // Non-elearning programs work within an academic year (same as in-app login)
+      if (tenantData?.tenantType !== 'elearning') {
+        const academicYearList = await getAcademicYear();
+        if (academicYearList) {
+          localStorage.setItem('academicYearList', JSON.stringify(academicYearList));
+          const activeSession = academicYearList?.find(
+            (item: { isActive: boolean }) => item.isActive
+          );
+          const activeSessionId = activeSession ? activeSession.id : '';
+          localStorage.setItem('academicYearId', activeSessionId);
+          localStorage.setItem('session', activeSession?.session ?? '');
+          if (activeSessionId) {
+            setIsActiveYearSelected(true);
           }
         }
-        // Handle PRAGYANPATH tenant
-        else if (
-          userInfo?.userData?.role === Role.CENTRAL_ADMIN &&
-          tenantData?.tenantName == TenantName.PRAGYANPATH
-        ) {
-          router.push('/youth');
-        }
-        // Handle SCTA/CCTA roles
-        else if (
-          userInfo?.userData?.role === Role.SCTA ||
-          userInfo?.userData?.role === Role.CCTA ||
-          roleName === Role.SCTA ||
-          roleName === Role.CCTA
-        ) {
-          const { locale } = router;
-          if (isSecondChanceTenant(tenantData?.tenantName)) {
-            // For Pragyanpath, CCTA goes to course-planner
-            if (locale) {
-              router.push('/course-planner', undefined, { locale: locale });
-            } else router.push('/course-planner');
-          } else if (tenantData?.tenantName == TenantName.PRAGYANPATH) {
-            router.push('/faqs');
-          } else {
-            if (locale) {
-              router.push('/course-planner', undefined, { locale: locale });
-            } else router.push('/course-planner');
-          }
-        }
-        // Handle ADMIN and CENTRAL_ADMIN roles
-        else {
-          const { locale } = router;
-          if (locale) {
-            if (
-              userInfo?.userData?.role === Role.CENTRAL_ADMIN &&
-              isSecondChanceTenant(tenantData?.tenantName)
-            ) {
-              router.push('/programs', undefined, { locale: locale });
-            } else if (
-              userInfo?.userData?.role === Role.ADMIN &&
-              isSecondChanceTenant(tenantData?.tenantName)
-            ) {
-              router.push('/centers', undefined, { locale: locale });
-            } else if (
-              (userInfo?.userData?.role === Role.ADMIN ||
-                userInfo?.userData?.role === Role.CENTRAL_ADMIN) &&
-              tenantData?.tenantName == TenantName.YOUTHNET
-            ) {
-              router.push('/user-leader', undefined, { locale: locale });
-            } else {
-              router.push('/faqs', undefined, { locale: locale });
-            }
-          } else {
-            if (
-              userInfo?.userData?.role === Role.CENTRAL_ADMIN &&
-              isSecondChanceTenant(tenantData?.tenantName)
-            ) {
-              router.push('/programs');
-            } else if (
-              userInfo?.userData?.role === Role.ADMIN &&
-              isSecondChanceTenant(tenantData?.tenantName)
-            ) {
-              router.push('/centers');
-            } else if (
-              (userInfo?.userData?.role === Role.ADMIN ||
-                userInfo?.userData?.role === Role.CENTRAL_ADMIN) &&
-              tenantData?.tenantName == TenantName.YOUTHNET
-            ) {
-              router.push('/user-leader');
-            } else {
-              router.push('/faqs');
-            }
-          }
-        }
-        } else {
-        // For other tenants, proceed with academic year logic
-        // Ensure adminInfo is set before redirecting
-        if (userInfo?.userData) {
-          // Update role based on selected roleName
-          if (roleName) {
-            (userInfo.userData as any).role = roleName;
-          }
-          localStorage.setItem('adminInfo', JSON.stringify(userInfo.userData));
-        }
+      }
 
-        // Vocational Training has academic years too, so it goes through the
-        // same flow as every other tenant — only its landing routes differ.
-        const getAcademicYearList = async () => {
-          const academicYearList = await getAcademicYear();
-          if (academicYearList) {
-            localStorage.setItem(
-              'academicYearList',
-              JSON.stringify(academicYearList)
-            );
-            const extractedAcademicYears = academicYearList?.map(
-              ({ id, session, isActive }: { id: string; session: string; isActive: boolean }) => ({ id, session, isActive })
-            );
-            const activeSession = extractedAcademicYears?.find(
-              (item: { id: string; session: string; isActive: boolean }) => item.isActive
-            );
-            const activeSessionId = activeSession ? activeSession.id : '';
-            localStorage.setItem('academicYearId', activeSessionId);
-            localStorage.setItem('session', activeSession?.session ?? '');
-            if (activeSessionId) {
-              setIsActiveYearSelected(true);
-              if (
-                userInfo?.userData?.role === Role.SCTA ||
-                userInfo?.userData?.role === Role.CCTA
-              ) {
-                const { locale } = router;
-                if (tenantData?.tenantName == TenantName.YOUTHNET) {
-                  router.push('/workspace');
-                } else if (
-                  !isSecondChanceTenant(tenantData?.tenantName)
-                ) {
-                  router.push('/faqs');
-                } else {
-                  if (locale) {
-                    router.push('/course-planner', undefined, { locale: locale });
-                  } else router.push('/course-planner');
-                }
-              } else {
-                const { locale } = router;
-                if (locale) {
-                  if (
-                    userInfo?.userData?.role === Role.CENTRAL_ADMIN &&
-                    isSecondChanceTenant(tenantData?.tenantName)
-                  ) {
-                    router.push('/programs', undefined, { locale: locale });
-                  } else if (
-                    userInfo?.userData?.role === Role.ADMIN &&
-                    isSecondChanceTenant(tenantData?.tenantName)
-                  ) {
-                    router.push('/centers', undefined, { locale: locale });
-                  } else if (
-                    (userInfo?.userData?.role === Role.ADMIN ||
-                      userInfo?.userData?.role === Role.CENTRAL_ADMIN) &&
-                    tenantData?.tenantName == TenantName.YOUTHNET
-                  ) {
-                    router.push('/user-leader', undefined, { locale: locale });
-                  }
-                } else {
-                  if (
-                    userInfo?.userData?.role === Role.CENTRAL_ADMIN &&
-                    isSecondChanceTenant(tenantData?.tenantName)
-                  ) {
-                    router.push('/programs');
-                  } else if (
-                    userInfo?.userData?.role === Role.ADMIN &&
-                    isSecondChanceTenant(tenantData?.tenantName)
-                  ) {
-                    router.push('/centers');
-                  } else if (
-                    (userInfo?.userData?.role === Role.ADMIN ||
-                      userInfo?.userData?.role === Role.CENTRAL_ADMIN) &&
-                    tenantData?.tenantName == TenantName.YOUTHNET
-                  ) {
-                    router.push('/user-leader');
-                  }
-                }
-              }
-            }
-          }
-        };
-        await getAcademicYearList();
+      // Route from src/utils/ssoRoleRoutes.ts (mirrors in-app login)
+      const targetRoute = resolveSsoRoute(tenantData, roleName);
+      if (targetRoute) {
+        const { locale } = router;
+        if (locale) {
+          router.push(targetRoute, undefined, { locale });
+        } else {
+          router.push(targetRoute);
+        }
+      } else {
+        console.error('[SSO] No route configured for', tenantName, roleName);
+        showToastMessage('Authentication failed - invalid user role', 'error');
       }
 
       const telemetryInteract = {

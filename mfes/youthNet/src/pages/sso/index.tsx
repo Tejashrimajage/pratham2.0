@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState, useRef } from 'react';
+import React, { Suspense, useEffect, useMemo, useState, useRef } from 'react';
 import {
   Box,
   Container,
@@ -12,14 +12,17 @@ import {
 } from '@mui/material';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { post } from '@shared-lib';
-import { RoleId, TenantName, FilterKey } from '../../utils/app.constant';
+import { RoleId, FilterKey } from '../../utils/app.constant';
 import { showToastMessage } from '../../components/Toastify';
 import Image from 'next/image';
 import { getUserId, getUserDetails } from '../../services/ProfileService';
 import { getAcademicYear } from '../../services/AcademicYearService';
 import { telemetryFactory } from '../../utils/telemetry';
 import { logEvent } from '../../utils/googleAnalytics';
-import SwitchAccountDialog from '@shared-lib-v2/SwitchAccount/SwitchAccount';
+import SwitchAccountDialog, {
+  getVisibleTenants,
+} from '@shared-lib-v2/SwitchAccount/SwitchAccount';
+import { resolveSsoRoute } from '../../utils/ssoRoleRoutes';
 import Loader from '../../components/Loader';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
@@ -39,6 +42,36 @@ const NEWTON_SSO_BASE_URL =
   'https://prathamerp.org/Config/OAuthLogin/PRATHAM';
 
 const YOUTHNET_BASE_PATH = '/youthnet';
+
+const TEACHER_APP_ROUTE = '/teacher';
+
+// Keep only the tenants/roles that this host allows (same filter the role
+// dialog applies) and that SSO can route somewhere.
+const getSsoAllowedTenants = (tenantData: any[] | undefined) =>
+  getVisibleTenants(
+    tenantData ?? [],
+    globalThis.window === undefined ? '' : globalThis.window.location.host
+  )
+    .map((tenant: any) => ({
+      ...tenant,
+      roles: (tenant?.roles ?? []).filter(
+        (role: any) => !!resolveSsoRoute(tenant, role?.roleName)
+      ),
+    }))
+    .filter((tenant: any) => tenant.roles.length > 0);
+
+const isTeacherAppRoute = (route: string) =>
+  route === TEACHER_APP_ROUTE || route.startsWith(`${TEACHER_APP_ROUTE}/`);
+
+// Routes inside this MFE use the router (basePath-relative); anything else is
+// another app on the same host, so do a full navigation.
+const navigateToSsoRoute = (router: any, route: string) => {
+  if (route === YOUTHNET_BASE_PATH || route.startsWith(`${YOUTHNET_BASE_PATH}/`)) {
+    router.push(route.slice(YOUTHNET_BASE_PATH.length) || '/');
+  } else {
+    window.location.href = route;
+  }
+};
 
 const buildNewtonSsoRedirectUrl = (env = 'newton') => {
   const currentBaseUrl =
@@ -109,39 +142,6 @@ const SSOContent = () => {
     }
 
     return '';
-  };
-
-  const getRouteByProgramAndRole = (tenantName?: string, roleName?: string, tenantType?: string) => {
-    const normalizedTenant = tenantName?.trim().toLowerCase();
-    const normalizedRole = roleName?.trim().toLowerCase();
-    const normalizedTenantType = tenantType?.trim().toLowerCase();
-
-    if (
-      normalizedTenantType === 'volunteeronboarding' &&
-      normalizedRole?.includes('lead')
-    ) {
-      return '/individual-volunteer';
-    }
-
-    if (
-      normalizedTenant === TenantName.PRAGYANPATH.toLowerCase() &&
-      normalizedRole?.includes('lead')
-    ) {
-      return '/manager-dashboard';
-    }
-
-    if (
-      normalizedTenant === TenantName.YOUTHNET.toLowerCase() &&
-      (normalizedRole?.includes('mobilizer') || normalizedRole?.includes('lead'))
-    ) {
-      return '/';
-    }
-
-    if (normalizedTenant === TenantName.SECOND_CHANCE_PROGRAM.toLowerCase()) {
-      return '/teacher';
-    }
-
-    return '/unauthorized';
   };
 
   useEffect(() => {
@@ -248,6 +248,11 @@ const SSOContent = () => {
 
   const [switchDialogOpen, setSwitchDialogOpen] = useState(false);
   const [userResponse, setUserResponse] = useState<any>(null);
+  // Stable reference: the role dialog resets its step whenever this changes
+  const ssoAllowedTenants = useMemo(
+    () => getSsoAllowedTenants(userResponse?.tenantData),
+    [userResponse]
+  );
 
   const handleSuccessfulLogin = async (
     response: any,
@@ -271,25 +276,12 @@ const SSOContent = () => {
         const tenantIdFromUrl = searchParams.get('tenantid');
         const finalTenantId = tenantIdFromResponse || tenantIdFromUrl;
 
-        // Check across ALL tenants: allow Lead roles (Pragyanpath/YouthNet/VolunteerOnboarding)
-        // OR Instructor/Teacher roles in Second Chance Program
-        const hasValidRole = userResponse?.tenantData?.some((tenant: any) =>
-          tenant.roles.some((role: any) => {
-            const rn = role.roleName.toLowerCase();
-            const tn = tenant.tenantName?.toLowerCase();
-            const tt = tenant.tenantType?.toLowerCase();
-            return (
-              rn.includes('lead') ||
-              (tt === 'volunteeronboarding' && rn.includes('lead')) ||
-              (tn === TenantName.YOUTHNET.toLowerCase() &&
-                (rn.includes('mobilizer') || rn.includes('lead'))) ||
-              (tn === TenantName.SECOND_CHANCE_PROGRAM.toLowerCase() &&
-                (rn.includes('instructor') || rn.includes('teacher')))
-            );
-          })
-        );
+        // Valid if any tenant/role of the user resolves to an SSO route
+        const hasValidRole =
+          getSsoAllowedTenants(userResponse?.tenantData).length > 0;
         if (!hasValidRole) {
           window.location.href = '/unauthorized';
+          return;
         }
         if (finalTenantId) {
           localStorage.setItem('tenantId', finalTenantId);
@@ -337,24 +329,12 @@ const SSOContent = () => {
         typeof window !== 'undefined' && window.localStorage
           ? localStorage.getItem('token')
           : '';
-      const isLeadRole = roleName?.toLowerCase().includes('lead');
-      const isYouthNetMobilizerOrLead =
-        tenantName?.trim().toLowerCase() === TenantName.YOUTHNET.toLowerCase() &&
-        (roleName?.toLowerCase().includes('mobilizer') ||
-          roleName?.toLowerCase().includes('lead'));
-      const isSecondChanceProgramRole =
-        tenantName?.trim().toLowerCase() ===
-          TenantName.SECOND_CHANCE_PROGRAM.toLowerCase() &&
-        (roleName?.toLowerCase().includes('instructor') ||
-          roleName?.toLowerCase().includes('teacher'));
-      const isVolunteerOnboardingLead =
-        tenantType === 'VolunteerOnboarding' &&
-        roleName?.toLowerCase().includes('lead');
+      const tenantData = userResponse?.tenantData?.find(
+        (tenant: any) => tenant.tenantId === tenantId
+      );
+      const targetRoute = resolveSsoRoute(tenantData, roleName);
 
-      if (isLeadRole || isYouthNetMobilizerOrLead || isSecondChanceProgramRole || isVolunteerOnboardingLead) {
-        const tenantData = userResponse?.tenantData?.find(
-          (tenant: any) => tenant.tenantId === tenantId
-        );
+      if (targetRoute) {
         localStorage.setItem('userId', userResponse?.userId);
         localStorage.setItem('templtateId', tenantData?.templateId || '');
         localStorage.setItem('userIdName', userResponse?.username);
@@ -375,23 +355,15 @@ const SSOContent = () => {
         localStorage.setItem('uiConfig', JSON.stringify(uiConfig || {}));
 
         localStorage.setItem('userProgram', tenantName);
-        const isYouthnetTenant =
-          tenantName?.trim().toLowerCase() === TenantName.YOUTHNET.toLowerCase();
-        if (tenantType !== 'elearning') {
-          const activeAcademicYearId = await getActiveAcademicYearId();
+        let activeAcademicYearId = '';
+        if (tenantType?.toLowerCase() !== 'elearning') {
+          activeAcademicYearId = await getActiveAcademicYearId();
           if (activeAcademicYearId) {
             localStorage.setItem('academicYearId', activeAcademicYearId);
           }
         }
 
-        const isSecondChanceProgramTenant =
-          tenantName?.trim().toLowerCase() ===
-          TenantName.SECOND_CHANCE_PROGRAM.toLowerCase();
-        if (isSecondChanceProgramTenant) {
-          const activeAcademicYearId = await getActiveAcademicYearId();
-          if (activeAcademicYearId) {
-            localStorage.setItem('academicYearId', activeAcademicYearId);
-          }
+        if (isTeacherAppRoute(targetRoute)) {
           // Seed the scp-teacher-repo Zustand store (persisted under 'teacherApp')
           // so that withAccessControl finds a valid accessToken + userRole on load
           const existingTeacherApp = localStorage.getItem('teacherApp');
@@ -401,7 +373,7 @@ const SSOContent = () => {
           teacherAppStore.state = {
             ...teacherAppStore.state,
             accessToken: token,
-            userRole: roleName, // 'Instructor' for SCP teacher
+            userRole: roleName,
             isActiveYearSelected: activeAcademicYearId || true,
           };
           localStorage.setItem('teacherApp', JSON.stringify(teacherAppStore));
@@ -417,7 +389,7 @@ const SSOContent = () => {
         };
         telemetryFactory.interact(telemetryInteract);
 
-        const channelId = tenantData.channelId;
+        const channelId = tenantData?.channelId;
         localStorage.setItem('channelId', channelId);
 
         const collectionFramework = tenantData?.collectionFramework;
@@ -438,14 +410,7 @@ const SSOContent = () => {
           label: 'Login Button Clicked',
         });
         setTimeout(() => {
-          const targetRoute = getRouteByProgramAndRole(tenantName, roleName, tenantType);
-          if (isSecondChanceProgramTenant) {
-            // Use window.location.href to escape the '/youthnet' basePath
-            // so we land on http://host/teacher instead of http://host/youthnet/teacher
-            window.location.href = targetRoute;
-          } else {
-            router.push(targetRoute);
-          }
+          navigateToSsoRoute(router, targetRoute);
         }, 3000);
       } else {
         console.log("Authentication failed - invalid user role");
@@ -609,7 +574,7 @@ const SSOContent = () => {
         open={switchDialogOpen}
         onClose={() => setSwitchDialogOpen(false)}
         callbackFunction={callBackSwitchDialog}
-        authResponse={userResponse?.tenantData}
+        authResponse={ssoAllowedTenants}
         // isLeadRole={true}
       />
       {loading && (
