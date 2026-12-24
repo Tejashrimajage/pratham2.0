@@ -169,7 +169,7 @@
   },
   {
     "id": "mukta",
-    "name": "Mukta Charitable Foundation",
+    "name": "Muktaa Charitable Foundation",
     "kind": "organisation",
     "partnerType": "Technical Knowledge Partner",
     "expertise": [
@@ -187,8 +187,9 @@
   {
     "id": "gayatri-oak",
     "name": "Gayatri Oak",
-    "kind": "organisation",
+    "kind": "individual",
     "partnerType": "Technical Knowledge Partner",
+    "descriptor": "Masters in Environmental Science, University of Mumbai",
     "expertise": [
      "Biodiversity",
      "Natural Resource Management",
@@ -198,7 +199,6 @@
     ],
     "image": "/images/knowledge/Gayatri_1.jpg",
     "about": [
-      "Masters in Environmental Science, University of Mumbai.",
       "Gayatri works closely with communities and young learners to document local ecosystems and strengthen grassroots conservation efforts. She has contributed to the development of People's Biodiversity Registers with local communities and Children's Biodiversity Registers with children in the Konkan region of Maharashtra. She has also worked on community-participatory waste management projects in rural areas.",
       "Her scientific research includes coastal ecosystems, agricultural diversity, and traditional forest conservation practices such as Sacred Groves. She has contributed to training Biodiversity Management Committees under the GOI–UNDP Biological Diversity Act project. Currently, she works with tribal communities to develop Community Forest Management Plans, bridging the gap between environmental laws and community-led natural resource management.",
       "Alongside fieldwork, she contributes to environmental education through articles, stories, and the development of audiovisual content."
