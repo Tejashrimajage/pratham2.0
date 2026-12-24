@@ -200,6 +200,9 @@ function ProgramsContent() {
                   tenantId: program.tenantId,
                   name: program.name,
                   params: program.params,
+                  templateId: program.templateId,
+                  channelId: program.channelId,
+                  collectionFramework: program.collectionFramework,
                 })
               );
 
