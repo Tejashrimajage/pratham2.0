@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import DynamicForm from '@shared-lib-v2/DynamicForm/components/DynamicForm';
 import Loader from '@/components/Loader';
 import { useTranslation } from 'react-i18next';
@@ -65,8 +65,10 @@ const AddEditUser = ({
   profileUpdateNotificationKey,
   districtUpdateNotificationKey,
   centerUpdateNotificationKey,
+  onSubmittingChange,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [showAssignmentScreen, setShowAssignmentScreen] =
     useState<boolean>(false);
   const [formData, setFormData] = useState<any>();
@@ -489,6 +491,23 @@ const AddEditUser = ({
     }
   };
 
+  // Block repeat submits until the batch/center create request finishes
+  const handleFormSubmit = async (formData: any, payload: any) => {
+    const isCohortCreate =
+      !isEdit && !isReassign && (type === 'batch' || type === 'centers');
+    if (!isCohortCreate) return FormSubmitFunction(formData, payload);
+    if (isSubmittingRef.current) return;
+
+    isSubmittingRef.current = true;
+    onSubmittingChange?.(true);
+    try {
+      await FormSubmitFunction(formData, payload);
+    } finally {
+      isSubmittingRef.current = false;
+      onSubmittingChange?.(false);
+    }
+  };
+
   const removeFields = (data, fieldIdsToRemove) => {
     return data.filter((item) => !fieldIdsToRemove.includes(item.fieldId));
   };
@@ -634,7 +653,7 @@ const AddEditUser = ({
               schema={alteredSchema}
               uiSchema={alteredUiSchema}
               t={t}
-              FormSubmitFunction={FormSubmitFunction}
+              FormSubmitFunction={handleFormSubmit}
               prefilledFormData={prefilledFormData || {}}
               hideSubmit={hideSubmit}
               extraFields={

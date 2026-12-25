@@ -2,6 +2,7 @@ import CloseSharpIcon from '@mui/icons-material/CloseSharp';
 import {
   Box,
   Button,
+  CircularProgress,
   Divider,
   Modal,
   Typography,
@@ -25,6 +26,7 @@ interface SimpleModalProps {
   isFullwidth?: boolean;
   modalWidth?: string;
   id?: any;
+  isSubmitting?: boolean;
 }
 
 const SimpleModal: React.FC<SimpleModalProps> = ({
@@ -41,6 +43,7 @@ const SimpleModal: React.FC<SimpleModalProps> = ({
   isFullwidth = true,
   modalWidth = '40%',
   id = '',
+  isSubmitting = false,
 }) => {
   const theme = useTheme<any>();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
@@ -117,7 +120,7 @@ const SimpleModal: React.FC<SimpleModalProps> = ({
     <Modal
       open={open}
       onClose={(event, reason) => {
-        if (reason !== 'backdropClick') {
+        if (reason !== 'backdropClick' && !isSubmitting) {
           onClose();
         }
       }}
@@ -125,6 +128,22 @@ const SimpleModal: React.FC<SimpleModalProps> = ({
       aria-describedby="child-modal-description"
     >
       <Box sx={modalStyle}>
+        {/* Covers the whole modal, including the sticky title (zIndex 9999) */}
+        {isSubmitting && (
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 10000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'rgba(255, 255, 255, 0.7)',
+            }}
+          >
+            <CircularProgress />
+          </Box>
+        )}
         <Box display="flex" justifyContent="space-between" sx={titleStyle}>
           <Typography
             variant="h2"
@@ -168,6 +187,7 @@ const SimpleModal: React.FC<SimpleModalProps> = ({
                   onClick={primaryActionHandler}
                   form={id}
                   type="submit"
+                  disabled={isSubmitting}
                 >
                   {primaryText}
                 </Button>

@@ -66,6 +66,7 @@ const Centers = () => {
   const [response, setResponse] = useState(null);
   const [currentPage, setCurrentPage] = useState(0);
   const [openModal, setOpenModal] = React.useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [editableUserId, setEditableUserId] = useState('');
   const [cohortId, setCohortId] = useState('');
@@ -733,8 +734,10 @@ const Centers = () => {
           }
           isFullwidth={false}
           modalWidth="90%"
+          isSubmitting={isSubmitting}
         >
           <AddEditUser
+            onSubmittingChange={setIsSubmitting}
             SuccessCallback={() => {
               setPrefilledFormData(initialFormDataSearch);
               searchData(initialFormDataSearch, 0);
